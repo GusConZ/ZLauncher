@@ -1,8 +1,30 @@
 # Estado
 
+## 2026-12-15 · Fase 02 aprobada
+
+El primer commit local `23a4e68` guarda los 36 archivos de la fase 01 aprobada en `feature/fase-01`. El adaptador de la fase 02 se desarrolló en `feature/fase-02`. No se configuraron remotos ni se publicó contenido.
+
+### Adaptador de Minecraft
+
+- Core define `IMinecraftVersionReader` y `MinecraftVersionInfo` sin paquetes externos ni referencias a WPF. `GCraft.Minecraft` implementa `CmlLibVersionReader` y mantiene Core como única referencia a otro proyecto.
+- Se restauró CmlLib.Core 4.1.0 desde NuGet y se comprobó la lectura con su ensamblado `net8.0` en .NET 10. Las dependencias transitivas resueltas son CmlLib.Core.Commons 4.0.0, LZMA-SDK 19.0.0 y SharpZipLib 1.4.2.
+- El lector recibe un flujo local, admite cancelación y devuelve identificador, tipo y versión principal de Java si figura en el descriptor. El análisis se ejecuta fuera del hilo de la interfaz. Se rechazan entradas inválidas, propiedades duplicadas y documentos de más de 2 MiB.
+- Se añadió `GCraft.Minecraft.Tests` a la solución. Las pruebas usan descriptores sintéticos en memoria, sin consultar servidores ni acceder a una instalación del juego.
+
+### Verificación
+
+| Configuración | Compilación de 7 proyectos | Core | Infrastructure | Minecraft | Total |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Debug, ejecución directa de los ensamblados | 0 errores, 0 advertencias | 2 | 1 | 16 | 19 correctas |
+| Release, `dotnet test --solution GCraft.Launcher.slnx -c Release --no-build --no-restore` | 0 errores, 0 advertencias | 2 | 1 | 16 | 19 correctas |
+
+En ambas configuraciones hubo 0 fallos y 0 omisiones. Se comprobaron la conversión de datos, los requisitos de Java ausentes o inválidos, la conservación del flujo, el límite de tamaño y la cancelación antes y durante la lectura. No quedan bloqueos técnicos para esta entrega.
+
+Al cierre de la fase 02 el lector aún no tenía un consumidor en WPF. Los perfiles, la autenticación, la instalación y el lanzamiento quedaron fuera del alcance del adaptador.
+
 ## 2026-12-15 · Fases 00 y 01 completadas
 
-**Siguiente paso** — Esperar la aprobación de la fase 02. El adaptador de Minecraft sigue pendiente.
+Al cierre de la fase 01 quedaba pendiente la aprobación para iniciar el adaptador de Minecraft.
 
 ### Entorno y compatibilidad
 

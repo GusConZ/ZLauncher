@@ -10,3 +10,9 @@
 - La vista inicial usa enlaces WPF a propiedades de solo lectura. Por ahora no se necesita un paquete MVVM ni un contenedor de servicios.
 - Se adoptan xUnit v3 y Microsoft.Testing.Platform para los dos proyectos de pruebas. El paquete directo [xunit.v3.mtp-v2 4.0.4](https://www.nuget.org/packages/xunit.v3.mtp-v2/4.0.4) se declara en `tests/Directory.Build.props`. La plantilla local incluye [xUnit 2.9.3](https://www.nuget.org/packages/xunit), que NuGet marca como obsoleto. El [ejecutor nativo de xUnit](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform) permite prescindir del adaptador VSTest.
 - Las versiones definitivas de CmlLib.Core y Velopack se decidirán en las fases 02 y 12, respectivamente, tras comprobar la integración correspondiente.
+
+## 2026-12-15 · Fase 02
+
+- Se adopta [CmlLib.Core 4.1.0](https://www.nuget.org/packages/CmlLib.Core/4.1.0) como referencia directa solo en GCraft.Minecraft. NuGet selecciona el ensamblado `net8.0` para `net10.0`. Se verificó su uso con descriptores de versión en memoria.
+- La primera operación del adaptador es la lectura de metadatos de una versión individual. Core define `IMinecraftVersionReader` y `MinecraftVersionInfo`. El consumidor aporta el flujo y conserva su propiedad. Esto permite probar la integración sin acceder a directorios personales ni a la red.
+- Se limita cada descriptor a 2 MiB para acotar el uso de memoria. Es una decisión local del lector, revisable con datos reales. La ausencia de un requisito de Java se representa con `null`. La instalación, la resolución de herencia y el uso de perfiles quedan fuera de esta fase.
