@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GCraft.Core/GCraft.Core.csproj" />
+    <ProjectReference Include="../GCraft.Infrastructure/GCraft.Infrastructure.csproj" />
+    <ProjectReference Include="../GCraft.Minecraft/GCraft.Minecraft.csproj" />
+  </ItemGroup>
+</Project>

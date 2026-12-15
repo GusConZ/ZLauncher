@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GCraft.App/GCraft.App.csproj" />
+    <Project Path="src/GCraft.Core/GCraft.Core.csproj" />
+    <Project Path="src/GCraft.Infrastructure/GCraft.Infrastructure.csproj" />
+    <Project Path="src/GCraft.Minecraft/GCraft.Minecraft.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GCraft.Core.Tests/GCraft.Core.Tests.csproj" />
+    <Project Path="tests/GCraft.Infrastructure.Tests/GCraft.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

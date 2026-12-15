@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/GCraft.Core/GCraft.Core.csproj" />
+    <None Include="../../src/GCraft.Core/GCraft.Core.csproj"
+          Link="GCraft.Core.csproj" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

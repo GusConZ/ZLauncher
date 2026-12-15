@@ -1,0 +1,14 @@
+<Window x:Class="GCraft.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:GCraft.App.ViewModels"
+        Title="{Binding Title}" Width="520" Height="280"
+        MinWidth="340" MinHeight="200" WindowStartupLocation="CenterScreen">
+    <Window.DataContext>
+        <vm:MainWindowViewModel />
+    </Window.DataContext>
+    <StackPanel Margin="32" VerticalAlignment="Center">
+        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="28" />
+        <TextBlock Text="{Binding Status}" Margin="0,8,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+</Window>

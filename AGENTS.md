@@ -1,0 +1,11 @@
+# Instrucciones permanentes
+- Leer docs/ antes de editar. Una tarea por vez; mantener cambios acotados.
+- C# nullable, WPF, MVVM, .NET 10; comprobar compatibilidad de CmlLib.Core y Velopack antes de fijar versiones.
+- Core no depende de WPF ni de proveedores externos. Inyectar servicios mediante interfaces.
+- Operaciones de red asíncronas, cancelables, con progreso y límites de tiempo. No bloquear UI.
+- No almacenar secretos, tokens ni credenciales en Git. No registrar datos sensibles.
+- Respetar licencias de Minecraft y mods; perfiles locales solo en entornos autorizados, sin eludir comprobaciones de licencia.
+- Validar manifiestos, rutas, hashes y firmas de actualizaciones; no ejecutar archivos remotos arbitrarios.
+- Preservar archivos personales. Actualizaciones en staging y recuperación ante fallos.
+- Compilar y probar después de cada cambio; no inventar resultados. Actualizar docs/PROJECT_STATUS.md y DECISIONS.md cuando proceda.
+- No publicar, hacer push ni cambiar configuraciones externas sin autorización.

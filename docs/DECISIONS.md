@@ -1,0 +1,12 @@
+# Decisiones
+- Aceptado: launcher propio sobre CmlLib.Core, C# y WPF, GitHub como infraestructura inicial.
+- Se mantienen como propuestas Velopack y los repositorios separados.
+- Provisional: nombre GCraft, Windows x64, rutas y esquema JSON v1.
+- Pendiente: versiones exactas, licencia del código propio, política de autenticación, firma de manifiestos, límites de descargas y compatibilidad de servidores.
+
+## 2026-12-15 · Fase 01
+
+- Se adoptan .NET 10, C# con referencias anulables, MVVM y cuatro proyectos de producción en una solución `.slnx`. Solo App usa WPF y `net10.0-windows`. Las bibliotecas y pruebas usan `net10.0`.
+- La vista inicial usa enlaces WPF a propiedades de solo lectura. Por ahora no se necesita un paquete MVVM ni un contenedor de servicios.
+- Se adoptan xUnit v3 y Microsoft.Testing.Platform para los dos proyectos de pruebas. El paquete directo [xunit.v3.mtp-v2 4.0.4](https://www.nuget.org/packages/xunit.v3.mtp-v2/4.0.4) se declara en `tests/Directory.Build.props`. La plantilla local incluye [xUnit 2.9.3](https://www.nuget.org/packages/xunit), que NuGet marca como obsoleto. El [ejecutor nativo de xUnit](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform) permite prescindir del adaptador VSTest.
+- Las versiones definitivas de CmlLib.Core y Velopack se decidirán en las fases 02 y 12, respectivamente, tras comprobar la integración correspondiente.
