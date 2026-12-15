@@ -1,5 +1,27 @@
 # Estado
 
+## 2026-12-15 · Fase 03 aprobada
+
+El commit local `3121fc4` registra la fase 02 aprobada en `feature/fase-02`. El perfil local se desarrolló en `feature/fase-03`. No hay remotos configurados ni publicaciones.
+
+### Perfil local
+
+- La ventana WPF permite editar, validar y guardar el nombre de jugador. El ViewModel recibe el almacenamiento y la política de autorización mediante interfaces. Deshabilita la edición durante las operaciones y permite reintentar ante errores de escritura.
+- Core acepta provisionalmente nombres de 3 a 16 caracteres con letras ASCII, dígitos y guion bajo. Para crear un perfil con el nombre guardado se requiere una decisión favorable de `ILocalProfilePolicy` para el entorno actual.
+- Infrastructure conserva solo el nombre y la versión del esquema en `%LOCALAPPDATA%\GCraft\Config\local-profile.json`. Rechaza archivos incompatibles, enlaces y campos desconocidos. Escribir un permiso en el JSON no habilita un perfil.
+- Se añadió `GCraft.App.Tests` para comprobar el ViewModel. No se agregaron paquetes externos ni se modificó el adaptador de Minecraft.
+
+### Resultados
+
+| Verificación | Compilación de 8 proyectos | Core | Infrastructure | Minecraft | App | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Debug, ejecución directa de los ensamblados | 0 errores, 0 advertencias | 15 | 10 | 16 | 4 | 45 correctas |
+| Release, `dotnet test --solution GCraft.Launcher.slnx -c Release --no-build --no-restore` | 0 errores, 0 advertencias | 15 | 10 | 16 | 4 | 45 correctas |
+
+En cada configuración hubo 0 fallos y 0 omisiones. Las 26 pruebas nuevas cubren nombres, permisos y revocación simulados, persistencia, conservación de archivos inválidos, cancelación y comportamiento del ViewModel. Las pruebas usaron carpetas temporales dentro del proyecto y datos ficticios. No se inspeccionó visualmente la ventana.
+
+**Pendiente de definición** — La fuente de confianza que autoriza el uso de perfiles locales en cada entorno. Por defecto la aplicación permite guardar la preferencia y mantiene el perfil inactivo. No se generan sesiones ni se acredita la propiedad del juego.
+
 ## 2026-12-15 · Fase 02 aprobada
 
 El primer commit local `23a4e68` guarda los 36 archivos de la fase 01 aprobada en `feature/fase-01`. El adaptador de la fase 02 se desarrolló en `feature/fase-02`. No se configuraron remotos ni se publicó contenido.

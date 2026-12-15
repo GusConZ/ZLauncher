@@ -1,6 +1,6 @@
 # GCraft Launcher
 
-Aplicación WPF en desarrollo para Windows. La fase 01 incluye una ventana MVVM y pruebas de arquitectura. El inicio de Minecraft sigue pendiente.
+Aplicación WPF en desarrollo para Windows. La ventana permite guardar un nombre de jugador en este equipo. Mientras no exista una política de autorización para el entorno, el perfil permanece inactivo. El inicio de Minecraft sigue pendiente.
 
 Con el SDK de .NET 10 y acceso a NuGet para la primera restauración, ejecutar desde la raíz en PowerShell
 

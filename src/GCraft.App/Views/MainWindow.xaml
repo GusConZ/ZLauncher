@@ -1,14 +1,22 @@
 <Window x:Class="GCraft.App.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:GCraft.App.ViewModels"
-        Title="{Binding Title}" Width="520" Height="280"
-        MinWidth="340" MinHeight="200" WindowStartupLocation="CenterScreen">
-    <Window.DataContext>
-        <vm:MainWindowViewModel />
-    </Window.DataContext>
-    <StackPanel Margin="32" VerticalAlignment="Center">
-        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="28" />
-        <TextBlock Text="{Binding Status}" Margin="0,8,0,0" TextWrapping="Wrap" />
-    </StackPanel>
+        Title="{Binding Title}" Width="520" Height="380"
+        MinWidth="380" MinHeight="300" WindowStartupLocation="CenterScreen">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,24">
+            <TextBlock Text="Perfil local" FontWeight="SemiBold" FontSize="26" />
+            <TextBlock Text="El nombre se guarda en este equipo. No acredita la propiedad del juego."
+                       Margin="0,6,0,18" TextWrapping="Wrap" />
+            <Label Content="_Nombre de jugador" Target="{Binding ElementName=PlayerName}" Padding="0,0,0,6" />
+            <TextBox x:Name="PlayerName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding CanEdit}" FontSize="16" Padding="8,5" />
+            <TextBlock Text="De 3 a 16 caracteres. Usa A–Z, a–z, números o guion bajo."
+                       Margin="0,6,0,16" TextWrapping="Wrap" />
+            <Button Content="_Guardar nombre" HorizontalAlignment="Left" Padding="14,6"
+                    Command="{Binding SaveCommand}" IsDefault="True" />
+            <TextBlock Text="{Binding Status}" Margin="0,12,0,0" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+    </ScrollViewer>
 </Window>

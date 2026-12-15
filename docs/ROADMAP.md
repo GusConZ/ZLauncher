@@ -3,7 +3,7 @@
 - [x] Fase 00: Preparación del entorno
 - [x] Fase 01: Solución C# y pruebas base
 - [x] Fase 02: Adaptador Minecraft
-- [ ] Fase 03: Perfil local autorizado
+- [x] Fase 03: Perfil local autorizado
 - [ ] Fase 04: Instalación Java/Minecraft
 - [ ] Fase 05: Instancias
 - [ ] Fase 06: Catálogo remoto
