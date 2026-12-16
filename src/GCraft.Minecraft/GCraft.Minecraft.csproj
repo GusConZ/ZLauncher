@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <EmbeddedResource Include="Installation/Vanilla1211.sha256" />
     <ProjectReference Include="../GCraft.Core/GCraft.Core.csproj" />
     <PackageReference Include="CmlLib.Core" Version="4.1.0" />
   </ItemGroup>

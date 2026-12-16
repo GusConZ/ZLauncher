@@ -4,7 +4,7 @@
 - [x] Fase 01: Solución C# y pruebas base
 - [x] Fase 02: Adaptador Minecraft
 - [x] Fase 03: Perfil local autorizado
-- [ ] Fase 04: Instalación Java/Minecraft
+- [x] Fase 04: Instalación Java/Minecraft
 - [ ] Fase 05: Instancias
 - [ ] Fase 06: Catálogo remoto
 - [ ] Fase 07: Conexión directa

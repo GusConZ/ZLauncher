@@ -9,4 +9,10 @@ dotnet build GCraft.Launcher.slnx -c Release
 dotnet test --solution GCraft.Launcher.slnx -c Release --no-build
 ```
 
+## Instalación de prueba de la fase 04
+
+En Windows x64, abrir la aplicación desde el repositorio con `dotnet run --project src/GCraft.App`. El botón **Instalar** prepara Minecraft 1.21.1 Vanilla y Java 21 en `artifacts/integration-test/Runtime/`. La ventana muestra el progreso y permite cancelar. Si el destino ya existe, se verifican sus archivos sin reemplazarlos.
+
+Para ejecutar la misma operación desde consola, usar `dotnet run --project tools/GCraft.InstallCheck -c Release`. Se necesita conexión HTTPS para consultar los índices de Mojang. Una instalación limpia requiere aproximadamente 1 GB de descargas. El comprobador se mantiene separado de las pruebas automatizadas para que estas funcionen sin red. Ninguna de las dos vías inicia el juego ni instala Java en el sistema.
+
 Consultar [AGENTS.md](AGENTS.md), el [estado del proyecto](docs/PROJECT_STATUS.md) y la [arquitectura](docs/ARCHITECTURE.md).

@@ -26,6 +26,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public string Title => "GCraft Launcher";
+    public InstallationViewModel? Installation { get; init; }
     public ICommand SaveCommand => saveCommand;
     public bool CanEdit => !busy && !lifetime.IsCancellationRequested;
 

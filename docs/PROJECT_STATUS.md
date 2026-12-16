@@ -1,5 +1,47 @@
 # Estado
 
+## 2026-12-15 · Fase 04 aprobada, instalación real verificada
+
+El commit local `b218c8d` registra la fase 03 aprobada en `feature/fase-03`. El instalador se desarrolló en `feature/fase-04`. No se configuraron remotos ni se publicó contenido.
+
+### Alcance
+
+- Core define los contratos de instalación y descarga, el progreso y el resultado. Continúa sin referencias a WPF ni a proveedores externos.
+- Infrastructure limita las descargas a orígenes HTTPS permitidos, sin redirecciones automáticas ni cookies. Minecraft coordina lectura asíncrona, cancelación, límites de tiempo y progreso por archivo y por bytes.
+- El instalador para Windows x64 valida la firma del manifiesto de GCraft, el esquema, las rutas, los tamaños y los hashes SHA-256. Comprueba el identificador de Minecraft, el componente de Java y la versión principal del runtime. El [README del módulo](../src/GCraft.Minecraft/README.md) describe el formato provisional.
+- El instalador mueve el directorio temporal al destino definitivo solo tras verificar los archivos. Si hay un error o una cancelación, descarta el intento. Conserva cualquier destino preexistente. No se añadieron paquetes ni se modificaron perfiles.
+
+### Prueba real de Minecraft 1.21.1 Vanilla y Java 21
+
+El [índice de versiones de Mojang](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) identificó el [descriptor de Minecraft 1.21.1](https://piston-meta.mojang.com/v1/packages/d880a18e33c5cd5b89d659ea9534e2e401e65d42/1.21.1.json). Declara Java 21 y el componente `java-runtime-delta`. El [índice de Java](https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json) proporcionó el paquete `21.0.13.1-1` para Windows x64. El archivo `release` instalado declara `JAVA_VERSION="21.0.13.1"`.
+
+1. Se descargaron desde los orígenes oficiales 4.159 objetos únicos (1.022.955.211 bytes) a `artifacts/integration-test/objects/`. Se cotejaron los tamaños y los identificadores SHA-1 de Mojang, se calcularon los SHA-256 y se firmó el manifiesto local de prueba con una clave efímera.
+2. El comprobador de consola ejecutó el instalador de GCraft entre las 19:00:20 y las 19:01:49 de Bolivia. Reutilizó la caché inicial, consultó los índices oficiales por HTTPS y obtuvo las bibliotecas restantes. El lector de CmlLib.Core confirmó la compatibilidad de la versión. Los 89 segundos corresponden a la instalación con caché preparada.
+3. Una lectura independiente desde disco confirmó los tamaños y SHA-256 de los 4.366 archivos (1.023.451.950 bytes). Se abrió el JAR como ZIP para comprobar que contiene `net/minecraft/client/main/Main.class`. Se encontraron 0 enlaces y 0 directorios de preparación pendientes.
+4. En la ventana WPF fuera de pantalla se invocó la cancelación y luego se repitió la verificación de la instalación existente hasta el 100 %. Se comprobó la actualización de archivos, bytes, porcentaje y estado de los botones.
+
+| Contenido instalado | Archivos |
+| --- | ---: |
+| Cliente JAR y descriptor | 2 |
+| Bibliotecas para Windows según las reglas del descriptor | 70 |
+| Runtime de Java | 402 |
+| Objetos de recursos, índice 17 y configuración de registro | 3.892 |
+
+**Evidencias locales** — Bajo `artifacts/integration-test/` están `verification.json`, `installation.json`, `installation.sig`, `installation.spki` y las capturas `before.png`, `during.png` y `verified.png`. El directorio final es `Runtime/b6a04142d05a2e98ca6d3aa8848ec2f4107f53785c5940f32b45a4f66064c57a/`. El nombre corresponde al SHA-256 del manifiesto. Git excluye los artefactos y los binarios descargados.
+
+Para repetir la comprobación desde la raíz, ejecutar `dotnet run --project tools/GCraft.InstallCheck -c Release`. La verificación de un destino existente es de solo lectura y requiere HTTPS para consultar los tres descriptores fijados.
+
+### Resultados automatizados
+
+| Verificación | Compilación de 8 proyectos | Core | Infrastructure | Minecraft | App | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Debug, ejecución directa de los ensamblados | 0 errores, 0 advertencias | 15 | 20 | 50 | 8 | 93 correctas |
+| Release, `dotnet test --solution GCraft.Launcher.slnx -c Release --no-build --no-restore` | 0 errores, 0 advertencias | 15 | 20 | 50 | 8 | 93 correctas |
+
+En cada configuración hubo 0 fallos y 0 omisiones. Los 48 casos nuevos desde la fase 03 cubren orígenes, firmas, archivos alterados, rutas, versiones incompatibles, progreso, cancelación, fallos simulados, conservación de archivos anteriores, verificación repetida y el ViewModel. La suite automatizada usa datos sintéticos. La instalación real se realizó aparte.
+
+**Límites de la prueba** — No se modificó `.minecraft`, no se instaló Java globalmente ni se ejecutaron Java o el cliente. La firma es local para este inventario. Para producción quedan pendientes la clave de confianza y su rotación.
+
 ## 2026-12-15 · Fase 03 aprobada
 
 El commit local `3121fc4` registra la fase 02 aprobada en `feature/fase-02`. El perfil local se desarrolló en `feature/fase-03`. No hay remotos configurados ni publicaciones.

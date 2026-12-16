@@ -22,3 +22,16 @@
 - Se separa la preferencia de nombre de la autorización del entorno. El nombre conserva mayúsculas y minúsculas. Como regla provisional de GCraft se admiten de 3 a 16 caracteres entre letras ASCII, dígitos y guion bajo. No se recortan ni sustituyen caracteres.
 - Core crea un `LocalProfile` únicamente si la política `ILocalProfilePolicy` permite ese nombre en el entorno actual. La aplicación deniega el uso por defecto hasta definir una fuente de autorización de confianza. Las pruebas simulan permisos y revocaciones. El perfil no acredita una licencia ni identifica al titular de una cuenta.
 - Infrastructure guarda solo `version` y `name` en `%LOCALAPPDATA%\GCraft\Config\local-profile.json`. El esquema 1 limita el JSON a 1 KiB y rechaza campos adicionales o duplicados. Se escribe un archivo temporal en el mismo directorio y luego se renombra. Se conserva cualquier configuración incompatible para su revisión.
+
+## 2026-12-15 · Fase 04
+
+- El primer instalador admite Java y Minecraft para Windows x64 a partir de una lista de archivos firmada. La lista es un formato provisional de GCraft. El descriptor de versión de Minecraft se verifica por separado con el lector de la fase 02. El instalador no ejecuta los archivos recibidos.
+- El instalador recibe la clave pública de confianza desde fuera del manifiesto. Se propone ECDSA P-256 con SHA-256, clave pública en formato SPKI DER y firma separada de 64 bytes en formato IEEE P1363 sobre los bytes exactos del JSON. Las claves de prueba son efímeras. Quedan pendientes la gestión y rotación de claves de producción y la generación de manifiestos reales.
+- Se admiten hasta 16 MiB de manifiesto, 20 000 archivos, 512 MiB por archivo y 4 GiB en total. Son límites provisionales para esta entrega. Las descargas se realizan de una en una, con 15 segundos para conectar, 30 segundos para recibir las cabeceras y 5 minutos por archivo.
+- Para evitar mezclar instalaciones parciales con archivos ya verificados, se prepara el árbol de CmlLib bajo `Runtime/.stage-<id>` y se renombra a `Runtime/<sha256-del-manifiesto>` al finalizar. Cada instalación conserva sus bibliotecas y recursos dentro de ese árbol. Un destino existente se conserva. El instalador genérico avisa del conflicto y el de Vanilla 1.21.1 solicita una verificación de solo lectura. Compartir archivos o reparar instalaciones queda pendiente.
+
+### Integración con Mojang para la prueba real
+
+- La ventana y el comprobador de consola buscan el repositorio desde la ubicación de sus ensamblados. La prueba se limita a `artifacts/integration-test/`. Los perfiles permanecen independientes de la instalación.
+- Se eligieron las revisiones de Minecraft 1.21.1, recursos 17 y Java 21 para Windows x64 a partir de los índices oficiales. El identificador SHA-1 de Mojang permite localizar los objetos en la caché. GCraft contrasta cada tamaño y SHA-256 con el manifiesto firmado, incluso cuando lee desde la caché.
+- La firma se generó localmente con una clave efímera para esta entrega de prueba. Solo se incorpora la clave pública y la firma del inventario. La firma expresa la selección de archivos de esta prueba y no debe atribuirse a Mojang. Antes de distribuir el launcher sigue pendiente establecer la identidad del editor y la rotación de claves.

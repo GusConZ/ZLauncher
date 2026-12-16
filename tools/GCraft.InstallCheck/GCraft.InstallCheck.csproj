@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/GCraft.Infrastructure/GCraft.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/GCraft.Minecraft/GCraft.Minecraft.csproj" />
+  </ItemGroup>
+</Project>
