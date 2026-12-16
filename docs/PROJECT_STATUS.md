@@ -1,5 +1,23 @@
 # Estado
 
+## 2026-12-16 · Fase 05 aprobada, instancias locales
+
+El commit local `ccc5cea` registra la fase 04 aprobada en `feature/fase-04`. La fase 05 se implementó y verificó el 15 de diciembre en `feature/fase-05`.
+
+### Instancias locales
+
+- La ventana WPF permite crear y activar instancias de Vanilla 1.21.1, cambiar entre ellas y recuperar la última selección. El gestor rechaza nombres inválidos o duplicados.
+- Core define el modelo y los contratos. Infrastructure guarda los metadatos en `Instances/<id>/instance.json` y la selección en `Instances/active.json`. Cada carpeta `game` mantiene separados mundos, capturas, recursos, configuración y registros. La aplicación usa `%LOCALAPPDATA%/GCraft` como raíz y las pruebas inyectan rutas del repositorio.
+- El gestor de Minecraft asocia la instancia activa a una instalación verificada compatible con Minecraft 1.21.1 y Java 21. Las instancias comparten los binarios. No se añadieron dependencias.
+
+### Verificación de la fase 05
+
+- La solución compiló en Debug y Release con 0 advertencias y 0 errores. Pasaron 126 de 126 pruebas en cada configuración, sin omisiones. Se añadieron 33 pruebas. El total se distribuye en Core (29), Infrastructure (30), Minecraft (56) y App (11). En Debug se ejecutaron los cuatro ensamblados directamente y en Release se usó `dotnet test --solution GCraft.Launcher.slnx -c Release --no-build --no-restore`.
+- En la primera ejecución de Debug falló de forma intermitente `SuccessfulVerificationAllowsRepeatingTheCheck`. Sin contexto de interfaz, una notificación tardía de progreso podía sobrescribir el resultado final. Se corrigió la entrega de progreso y se repitieron además las 11 pruebas de App tres veces con éxito.
+- En una ventana WPF fuera de pantalla se crearon **Exploración** y **Construcción** bajo `artifacts/phase05-check/`. Se escribió un archivo de prueba en `saves` de Exploración y se comprobó que no aparecía en Construcción. Al volver a activar Exploración y cargar un gestor nuevo, se conservaron la selección y el archivo.
+- Se leyeron con CmlLib.Core los metadatos de la instalación de la fase 04 en `artifacts/integration-test/` y se comprobó la presencia de `javaw.exe`. Ambas instancias resolvieron la misma instalación y directorios de juego distintos. No se repitió el cálculo completo de hashes, no se ejecutaron Java ni Minecraft y no se modificó `.minecraft`.
+- La captura `artifacts/phase05-check/instances.png` y el informe `artifacts/phase05-check/verification.json` quedan disponibles localmente y excluidos de Git.
+
 ## 2026-12-15 · Fase 04 aprobada, instalación real verificada
 
 El commit local `b218c8d` registra la fase 03 aprobada en `feature/fase-03`. El instalador se desarrolló en `feature/fase-04`. No se configuraron remotos ni se publicó contenido.

@@ -103,7 +103,7 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
     // Limitar la frecuencia de mensajes al Dispatcher en descargas y lecturas de caché.
     private sealed class UiProgress(Action<InstallationProgress> update) : IProgress<InstallationProgress>
     {
-        private readonly IProgress<InstallationProgress> dispatcher = new Progress<InstallationProgress>(update);
+        private readonly SynchronizationContext? context = SynchronizationContext.Current;
         private long nextUpdate;
         public InstallationProgress? Latest { get; private set; }
 
@@ -113,7 +113,11 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
             var now = Environment.TickCount64;
             if (value.TotalBytes > 0 && value.CompletedFiles < value.TotalFiles && now < nextUpdate) return;
             nextUpdate = now + 100;
-            dispatcher.Report(value);
+            // Sin Dispatcher, encolar en el pool permitiría sobrescribir el resultado final.
+            if (context is null || context == SynchronizationContext.Current)
+                update(value);
+            else
+                context.Post(_ => update(value), null);
         }
     }
 

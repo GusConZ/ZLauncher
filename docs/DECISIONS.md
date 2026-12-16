@@ -35,3 +35,10 @@
 - La ventana y el comprobador de consola buscan el repositorio desde la ubicación de sus ensamblados. La prueba se limita a `artifacts/integration-test/`. Los perfiles permanecen independientes de la instalación.
 - Se eligieron las revisiones de Minecraft 1.21.1, recursos 17 y Java 21 para Windows x64 a partir de los índices oficiales. El identificador SHA-1 de Mojang permite localizar los objetos en la caché. GCraft contrasta cada tamaño y SHA-256 con el manifiesto firmado, incluso cuando lee desde la caché.
 - La firma se generó localmente con una clave efímera para esta entrega de prueba. Solo se incorpora la clave pública y la firma del inventario. La firma expresa la selección de archivos de esta prueba y no debe atribuirse a Mojang. Antes de distribuir el launcher sigue pendiente establecer la identidad del editor y la rotación de claves.
+
+## 2026-12-15 · Fase 05
+
+- Cada instancia local tiene un GUID generado por GCraft. La carpeta usa los 32 dígitos hexadecimales del identificador. El nombre visible admite de 1 a 48 caracteres, letras, números, espacios interiores y guiones. Se exige al menos una letra o un número. No se permiten nombres duplicados al comparar sin distinguir mayúsculas.
+- `Instances/<id>/instance.json` guarda el esquema 1, el identificador, el nombre y la versión de Minecraft. La selección se guarda por separado en `Instances/active.json`. Ningún archivo de configuración aporta rutas. Se prepara cada instancia en una carpeta temporal y se renombra sin reemplazar carpetas previas.
+- `Instances/<id>/game/` separa los mundos, capturas, paquetes de recursos, configuración y registros. El gestor de Minecraft recibe una instalación ya verificada y comprueba la compatibilidad con Vanilla 1.21.1 y Java 21. La comparte entre instancias sin duplicar los binarios. La creación y la selección local pueden realizarse sin red.
+- El almacén de la aplicación usa `%LOCALAPPDATA%/GCraft`. Las pruebas inyectan directorios aislados del repositorio. Se mantienen fuera de esta entrega el catálogo remoto y el lanzamiento del juego.

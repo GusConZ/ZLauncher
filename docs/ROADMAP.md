@@ -5,7 +5,7 @@
 - [x] Fase 02: Adaptador Minecraft
 - [x] Fase 03: Perfil local autorizado
 - [x] Fase 04: Instalación Java/Minecraft
-- [ ] Fase 05: Instancias
+- [x] Fase 05: Instancias
 - [ ] Fase 06: Catálogo remoto
 - [ ] Fase 07: Conexión directa
 - [ ] Fase 08: Forge/Fabric

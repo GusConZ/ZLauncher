@@ -4,8 +4,10 @@ using GCraft.App.ViewModels;
 using GCraft.App.Views;
 using GCraft.Core.Profiles;
 using GCraft.Infrastructure.Downloads;
+using GCraft.Infrastructure.Instances;
 using GCraft.Infrastructure.Profiles;
 using GCraft.Minecraft.Installation;
+using GCraft.Minecraft.Instances;
 
 namespace GCraft.App;
 
@@ -25,11 +27,14 @@ public partial class App : Application
             return;
         }
 
-        var store = new JsonLocalProfileStore(Path.Combine(local, "GCraft"));
+        var dataRoot = Path.Combine(local, "GCraft");
+        var store = new JsonLocalProfileStore(dataRoot);
+        var instances = new InstanceViewModel(new InstanceManager(new JsonInstanceStore(dataRoot)), lifetime.Token);
         var installation = CreateInstallation();
         var model = new MainWindowViewModel(store, new UnconfiguredPolicy(), lifetime.Token)
         {
-            Installation = installation
+            Installation = installation,
+            Instances = instances
         };
         var window = new MainWindow { DataContext = model };
         var closing = false;
@@ -44,7 +49,7 @@ public partial class App : Application
             window.Close();
         };
         window.Show();
-        await model.LoadAsync();
+        await Task.WhenAll(model.LoadAsync(), instances.LoadAsync());
     }
 
     private InstallationViewModel CreateInstallation()

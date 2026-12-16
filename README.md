@@ -15,4 +15,10 @@ En Windows x64, abrir la aplicación desde el repositorio con `dotnet run --proj
 
 Para ejecutar la misma operación desde consola, usar `dotnet run --project tools/GCraft.InstallCheck -c Release`. Se necesita conexión HTTPS para consultar los índices de Mojang. Una instalación limpia requiere aproximadamente 1 GB de descargas. El comprobador se mantiene separado de las pruebas automatizadas para que estas funcionen sin red. Ninguna de las dos vías inicia el juego ni instala Java en el sistema.
 
+## Instancias locales de la fase 05
+
+En **Instancias locales**, escribe un nombre y pulsa **Crear y activar**. Para cambiar de instancia, selecciónala en la lista y pulsa **Activar**. GCraft recuerda la última selección al abrirse de nuevo.
+
+Cada instancia de Vanilla 1.21.1 tiene su propio directorio `%LOCALAPPDATA%\GCraft\Instances\<id>\game`. La selección es local e independiente del perfil. Crear o activar una instancia no descarga ni ejecuta el juego.
+
 Consultar [AGENTS.md](AGENTS.md), el [estado del proyecto](docs/PROJECT_STATUS.md) y la [arquitectura](docs/ARCHITECTURE.md).
