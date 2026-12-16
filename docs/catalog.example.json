@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "servers": [
+    {
+      "id": "norte",
+      "name": "Exploración Norte",
+      "host": "norte.example.org",
+      "port": 25565,
+      "minecraftVersion": "1.21.1"
+    },
+    {
+      "id": "sur",
+      "name": "Construcción Sur",
+      "host": "sur.example.org",
+      "port": 25566,
+      "minecraftVersion": "1.21.1"
+    }
+  ]
+}

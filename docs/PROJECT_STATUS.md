@@ -1,5 +1,45 @@
 # Estado
 
+## 2026-12-16 · Fase 06 aprobada, catálogo público de prueba
+
+El commit local `df62782` registra la fase 05 aprobada en `feature/fase-05`. La fase 06 se implementó y validó en `feature/fase-06`. El launcher permanece local y sin remotos. Solo se publicó el catálogo de prueba autorizado en un repositorio independiente.
+
+### Catálogo de servidores
+
+- Core define el modelo, las reglas de validación y el contrato de consulta. Infrastructure obtiene el JSON y su firma desde un origen HTTPS permitido, aplica los límites de tiempo y tamaño, comprueba la firma y valida el esquema 1. No se añadieron paquetes ni se modificó el módulo de Minecraft.
+- La ventana WPF consulta el catálogo al iniciar si hay configuración. Permite actualizar, cancelar y elegir un servidor para consultar su dirección, puerto y versión. La selección se mantiene por identificador al actualizar durante la sesión.
+- La caché se separa por origen y clave pública, se reemplaza tras validar los datos y se vuelve a verificar si falla la red. La aplicación distingue una copia local de una respuesta remota y conserva la lista anterior ante errores de validación.
+
+### Verificación de la fase 06
+
+| Configuración | Compilación | Pruebas correctas | Fallidas | Omitidas |
+| --- | --- | ---: | ---: | ---: |
+| Debug | 0 errores, 0 advertencias | 166 | 0 | 0 |
+| Release | 0 errores, 0 advertencias | 166 | 0 | 0 |
+
+Se ejecutaron `dotnet build GCraft.Launcher.slnx -c <configuración> --no-restore -m:1` y `dotnet test --solution GCraft.Launcher.slnx -c <configuración> --no-build --no-restore`. Las 40 pruebas adicionales cubren datos inválidos, orígenes y redirecciones, firmas con claves efímeras, alteraciones, límites, cancelación, tiempos de espera, caché, selección y errores de interfaz. El transporte HTTP fue simulado.
+
+En una ventana WPF fuera de pantalla, una fuente de prueba cargó los dos servidores ficticios de [catalog.example.json](catalog.example.json). Se seleccionó **Construcción Sur** y se comprobó que, al simular una recarga desde caché, la selección seguía mostrando `sur.example.org:25566` y Minecraft 1.21.1. Captura e informe locales en `artifacts/phase06-check/catalog.png` y `artifacts/phase06-check/verification.json`, excluidos de Git.
+
+### Validación real con GitHub
+
+Se creó [GusConZ/GCraft.Catalog](https://github.com/GusConZ/GCraft.Catalog) como repositorio público. Contiene únicamente `README.md`, `catalog.json` y `catalog.json.sig`. Los dominios de los servidores son ficticios. La clave privada efímera solo existió en memoria. El [perfil opcional CatalogoPrueba](../src/GCraft.App/Properties/launchSettings.json) conserva la clave pública y la URL de la rama `main`. El [README](../README.md) explica cómo reproducir la prueba.
+
+| Revisión pública | Contenido | SHA-256 del JSON descargado |
+| --- | --- | --- |
+| [847eedb](https://github.com/GusConZ/GCraft.Catalog/commit/847eedbed21875e14757727c7c4e7e2a809f80a8) | Exploración Norte, 198 bytes | `2087d3aad7e52d9d2d01678f60810a1b0d254df8681fc1ab77fd0e1c9fff7170` |
+| [2b70f67](https://github.com/GusConZ/GCraft.Catalog/commit/2b70f67887741baa86e87ec8131a719710d4f5d5) | Exploración Norte y Construcción Sur, 354 bytes | `66a1987f4036d849dc4fea955f3ee506d8404b84c1280586180343dbff28c772` |
+
+Un comprobador local abrió la ventana WPF fuera de pantalla con `RemoteServerCatalog`, `CatalogViewModel` y una carpeta de datos aislada. Descargó por HTTPS el primer catálogo desde `main` y el segundo desde la URL del commit. Las dos firmas ECDSA de 64 bytes fueron válidas y se cotejaron el JSON y la firma de cada copia en caché con los originales, byte por byte.
+
+Tras el segundo commit, la primera consulta a `main` aún recibió la versión firmada de un servidor. La respuesta de GitHub indicó un acierto de caché HTTP con `max-age=300`. A las 16:10:32 de Bolivia, una consulta independiente obtuvo HTTP 200 para el nuevo JSON y la firma, mientras que el cliente WPF aún recibía la primera versión. Al repetir la prueba a las 16:11:42, WPF recibió ambos servidores desde la misma [URL de main](https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/catalog.json), actualizó su caché y mantuvo seleccionado **Construcción Sur** al volver a consultar. El comprobador usó una copia idéntica del perfil `CatalogoPrueba`.
+
+Se simuló la pérdida de red únicamente en el proceso de prueba. En ambas revisiones GCraft recuperó los datos previamente descargados, verificó la firma y mostró el aviso de copia local. Una comprobación independiente con la clave pública del perfil aceptó cada JSON con su firma y rechazó las dos combinaciones cruzadas.
+
+Los informes JSON y las capturas PNG están en `artifacts/phase06-live/`, excluidos de Git. Los nombres son `first` para la primera descarga, `pinned` para la consulta por commit, `second` para la segunda descarga de `main` y `offline-first` y `offline` para las recuperaciones desde caché.
+
+Se repitieron la compilación y las 166 pruebas en Debug y Release tras agregar el perfil. Los resultados se mantuvieron sin errores, advertencias ni omisiones. No se inició Minecraft ni se estableció conexión con los servidores de juego.
+
 ## 2026-12-16 · Fase 05 aprobada, instancias locales
 
 El commit local `ccc5cea` registra la fase 04 aprobada en `feature/fase-04`. La fase 05 se implementó y verificó el 15 de diciembre en `feature/fase-05`.

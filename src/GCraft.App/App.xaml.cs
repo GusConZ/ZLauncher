@@ -3,6 +3,7 @@ using System.Windows;
 using GCraft.App.ViewModels;
 using GCraft.App.Views;
 using GCraft.Core.Profiles;
+using GCraft.Infrastructure.Catalog;
 using GCraft.Infrastructure.Downloads;
 using GCraft.Infrastructure.Instances;
 using GCraft.Infrastructure.Profiles;
@@ -15,6 +16,7 @@ public partial class App : Application
 {
     private readonly CancellationTokenSource lifetime = new();
     private MojangFileSource? source;
+    private RemoteServerCatalog? catalogSource;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -31,25 +33,46 @@ public partial class App : Application
         var store = new JsonLocalProfileStore(dataRoot);
         var instances = new InstanceViewModel(new InstanceManager(new JsonInstanceStore(dataRoot)), lifetime.Token);
         var installation = CreateInstallation();
+        var catalog = CreateCatalog(dataRoot);
         var model = new MainWindowViewModel(store, new UnconfiguredPolicy(), lifetime.Token)
         {
             Installation = installation,
-            Instances = instances
+            Instances = instances,
+            Catalog = catalog
         };
         var window = new MainWindow { DataContext = model };
         var closing = false;
         window.Closing += async (_, args) =>
         {
-            if (!installation.IsBusy) return;
+            if (!installation.IsBusy && !catalog.IsBusy) return;
             args.Cancel = true;
             if (closing) return;
             closing = true;
+            window.IsEnabled = false;
             installation.Cancel();
-            await installation.Running;
+            catalog.Cancel();
+            await Task.WhenAll(installation.Running, catalog.Running);
             window.Close();
         };
         window.Show();
-        await Task.WhenAll(model.LoadAsync(), instances.LoadAsync());
+        await Task.WhenAll(model.LoadAsync(), instances.LoadAsync(), catalog.RefreshAsync());
+    }
+
+    private CatalogViewModel CreateCatalog(string dataRoot)
+    {
+        var url = Environment.GetEnvironmentVariable("GCRAFT_CATALOG_URL");
+        var key = Environment.GetEnvironmentVariable("GCRAFT_CATALOG_PUBLIC_KEY");
+        if (string.IsNullOrWhiteSpace(url) && string.IsNullOrWhiteSpace(key))
+            return new CatalogViewModel(null, lifetime.Token);
+        try
+        {
+            catalogSource = new RemoteServerCatalog(dataRoot, url ?? "", key ?? "");
+            return new CatalogViewModel(catalogSource, lifetime.Token);
+        }
+        catch (InvalidDataException)
+        {
+            return new CatalogViewModel(null, lifetime.Token, invalidConfig: true);
+        }
     }
 
     private InstallationViewModel CreateInstallation()
@@ -71,6 +94,7 @@ public partial class App : Application
     {
         lifetime.Cancel();
         source?.Dispose();
+        catalogSource?.Dispose();
         lifetime.Dispose();
         base.OnExit(e);
     }

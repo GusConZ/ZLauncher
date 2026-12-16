@@ -6,7 +6,7 @@
 - [x] Fase 03: Perfil local autorizado
 - [x] Fase 04: Instalación Java/Minecraft
 - [x] Fase 05: Instancias
-- [ ] Fase 06: Catálogo remoto
+- [x] Fase 06: Catálogo remoto
 - [ ] Fase 07: Conexión directa
 - [ ] Fase 08: Forge/Fabric
 - [ ] Fase 09: Sincronización modpacks

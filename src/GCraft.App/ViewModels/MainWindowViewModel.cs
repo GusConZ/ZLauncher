@@ -28,6 +28,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public string Title => "GCraft Launcher";
     public InstallationViewModel? Installation { get; init; }
     public InstanceViewModel? Instances { get; init; }
+    public CatalogViewModel? Catalog { get; init; }
     public ICommand SaveCommand => saveCommand;
     public bool CanEdit => !busy && !lifetime.IsCancellationRequested;
 

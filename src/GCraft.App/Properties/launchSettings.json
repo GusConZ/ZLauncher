@@ -1,0 +1,14 @@
+{
+  "profiles": {
+    "GCraft.App": {
+      "commandName": "Project"
+    },
+    "CatalogoPrueba": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "GCRAFT_CATALOG_URL": "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/catalog.json",
+        "GCRAFT_CATALOG_PUBLIC_KEY": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcD6GTOu6NZXdSBQutclMNslCfAcqUROfVTilXHrwbzJ6dhCZcUzvWvez+FowfQsZ0m4UR8lxFf/YMEEJ2b9Asw=="
+      }
+    }
+  }
+}

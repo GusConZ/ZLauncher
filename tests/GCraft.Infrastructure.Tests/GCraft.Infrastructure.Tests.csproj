@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/GCraft.Infrastructure/GCraft.Infrastructure.csproj" />
+    <None Include="../../docs/catalog.example.json" Link="catalog.example.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/GCraft.Infrastructure/GCraft.Infrastructure.csproj"
           Link="GCraft.Infrastructure.csproj" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

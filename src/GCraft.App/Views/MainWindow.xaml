@@ -6,6 +6,7 @@
         Background="#F3F6F7" Foreground="#162D32" FontFamily="Segoe UI" FontSize="14"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhen" />
         <Style TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -53,7 +54,28 @@
                 </Border>
                 <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="26" />
             </DockPanel>
-            <Border Style="{StaticResource Section}" DataContext="{Binding Installation}">
+            <Border Style="{StaticResource Section}" DataContext="{Binding Catalog}">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Actualizar" Command="{Binding RefreshCommand}"
+                                Padding="14,6" AutomationProperties.Name="Actualizar catálogo" />
+                        <Button DockPanel.Dock="Right" Content="Cancelar" Command="{Binding CancelCommand}"
+                                Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}"
+                                Padding="14,6" Margin="0,0,8,0" AutomationProperties.Name="Cancelar consulta" />
+                        <TextBlock Text="Servidores" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <StackPanel Visibility="{Binding HasServers, Converter={StaticResource VisibleWhen}}">
+                        <ComboBox x:Name="CatalogServers" Margin="0,12,0,0" ItemsSource="{Binding Servers}"
+                                  SelectedItem="{Binding Selected, Mode=TwoWay}" DisplayMemberPath="Name"
+                                  Padding="8,5" AutomationProperties.Name="Servidor del catálogo" />
+                        <TextBlock Text="{Binding Details}" FontWeight="SemiBold" Foreground="#125D52"
+                                   Margin="0,8,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Status}" Foreground="#456067" FontSize="13" Margin="0,8,0,0"
+                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Section}" Margin="0,14,0,0" DataContext="{Binding Installation}">
                 <StackPanel>
                     <TextBlock Text="Minecraft 1.21.1" FontSize="22" FontWeight="SemiBold" />
                     <TextBlock Text="Vanilla   ·   Java 21   ·   Windows x64" Foreground="#456067" Margin="0,3,0,18" />

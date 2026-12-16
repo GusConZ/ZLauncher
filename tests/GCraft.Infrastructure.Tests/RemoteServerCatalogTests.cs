@@ -1,0 +1,219 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using GCraft.Core.Catalog;
+using GCraft.Infrastructure.Catalog;
+using Xunit;
+
+namespace GCraft.Infrastructure.Tests;
+
+public sealed class RemoteServerCatalogTests : IDisposable
+{
+    private const string Url = "https://raw.githubusercontent.com/example/servers/main/catalog.json";
+    private const string Document = """
+        {"schema":1,"servers":[{"id":"sur","name":"Sur","host":"sur.example.org","port":25565,"minecraftVersion":"1.21.1"}]}
+        """;
+    private readonly string root = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"));
+    private readonly ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    private readonly Recorder progress = new();
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private string PublicKey => Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
+    private string CacheFile => Directory.GetFiles(Path.Combine(root, "Cache"), "catalog-*.bin").Single();
+
+    private RemoteServerCatalog Open(Transport transport, string url = Url, TimeSpan? timeout = null) =>
+        new(root, url, PublicKey, transport, timeout ?? TimeSpan.FromSeconds(5));
+
+    private Transport Signed(string json = Document)
+    {
+        var bytes = Encoding.UTF8.GetBytes(json);
+        return new Transport
+        {
+            Bytes = bytes,
+            Signature = key.SignData(bytes, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)
+        };
+    }
+
+    [Fact]
+    public async Task DownloadsOnlyConfiguredPairAndVerifiesBeforeSaving()
+    {
+        var transport = Signed();
+        using var service = Open(transport);
+        var result = await service.LoadAsync(progress, Token);
+        Assert.Equal(CatalogOrigin.Remote, result.Origin);
+        Assert.Equal("Sur", Assert.Single(result.Catalog.Servers).Name);
+        Assert.Equal([Url, Url + ".sig"], transport.Requests);
+        Assert.Equal([CatalogStage.Downloading, CatalogStage.DownloadingSignature, CatalogStage.Verifying], progress.Stages);
+        Assert.True(File.Exists(CacheFile));
+    }
+
+    [Theory]
+    [InlineData("http://raw.githubusercontent.com/org/repo/main/test.json")]
+    [InlineData("https://raw.githubusercontent.com.other.org/org/repo/main/test.json")]
+    [InlineData("https://raw.githubusercontent.com@other.org/org/repo/main/test.json")]
+    [InlineData("https://raw.githubusercontent.com:8080/org/repo/main/test.json")]
+    [InlineData("https://raw.githubusercontent.com/org/repo/../test.json")]
+    [InlineData("https://raw.githubusercontent.com/org/repo/%2e%2e/test.json")]
+    [InlineData(Url + "?test.json")]
+    [InlineData(Url + "#test.json")]
+    public void RejectsUntrustedOriginsAndAmbiguousPaths(string url) =>
+        Assert.Throws<InvalidDataException>(() => new RemoteServerCatalog(root, url, PublicKey));
+
+    [Fact]
+    public void RequiresPublicKeyFromExpectedCurve()
+    {
+        using var wrong = ECDsa.Create(ECCurve.NamedCurves.nistP384);
+        Assert.Throws<InvalidDataException>(() => new RemoteServerCatalog(root, Url, "invalid"));
+        Assert.Throws<InvalidDataException>(() => new RemoteServerCatalog(root, Url,
+            Convert.ToBase64String(wrong.ExportSubjectPublicKeyInfo())));
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("""{"schema":2,"servers":[]}""")]
+    [InlineData("""{"schema":1,"schema":1,"servers":[]}""")]
+    [InlineData("""{"schema":1,"servers":[],"command":"anything"}""")]
+    [InlineData("""{"schema":1,"servers":null}""")]
+    [InlineData("""{"schema":1,"servers":[null]}""")]
+    [InlineData("""{"schema":1,"servers":[{}]}""")]
+    [InlineData("""{"schema":1,"servers":[{"id":"s","name":null,"host":"s.example.org","port":25565,"minecraftVersion":"1.21.1"}]}""")]
+    public async Task InvalidSignedDocumentsAreNotCached(string json)
+    {
+        using var service = Open(Signed(json));
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
+        Assert.False(Directory.Exists(root));
+    }
+
+    [Fact]
+    public async Task InvalidSignaturePreservesCacheAndOfflineReadVerifiesItAgain()
+    {
+        var transport = Signed();
+        using var service = Open(transport);
+        await service.LoadAsync(progress, Token);
+        var previous = await File.ReadAllBytesAsync(CacheFile, Token);
+        transport.Signature[0] ^= 1;
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
+        Assert.Equal(previous, await File.ReadAllBytesAsync(CacheFile, Token));
+
+        using var offline = Open(new Transport { Status = HttpStatusCode.ServiceUnavailable });
+        var result = await offline.LoadAsync(progress, Token);
+        Assert.Equal(CatalogOrigin.Cache, result.Origin);
+        Assert.Equal("sur", Assert.Single(result.Catalog.Servers).Id);
+        previous[1] ^= 1;
+        await File.WriteAllBytesAsync(CacheFile, previous, Token);
+        await Assert.ThrowsAsync<InvalidDataException>(() => offline.LoadAsync(progress, Token));
+    }
+
+    [Fact]
+    public async Task SignedExampleReplacesCacheAndIsBoundToTheConfiguredKey()
+    {
+        using var original = Open(Signed());
+        await original.LoadAsync(progress, Token);
+        var example = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "catalog.example.json"), Token);
+        using var updated = Open(Signed(example));
+        var result = await updated.LoadAsync(progress, Token);
+        Assert.Equal(2, result.Catalog.Servers.Count);
+        using var offline = Open(new Transport { Status = HttpStatusCode.ServiceUnavailable });
+        var cached = await offline.LoadAsync(progress, Token);
+        Assert.Equal(result.Catalog.Servers, cached.Catalog.Servers);
+        Assert.Single(Directory.GetFiles(Path.Combine(root, "Cache")));
+
+        using var other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var otherKey = Convert.ToBase64String(other.ExportSubjectPublicKeyInfo());
+        using var changed = new RemoteServerCatalog(root, Url, otherKey, Signed(example), TimeSpan.FromSeconds(5));
+        await Assert.ThrowsAsync<InvalidDataException>(() => changed.LoadAsync(progress, Token));
+        using var missing = new RemoteServerCatalog(root, Url, otherKey,
+            new Transport { Status = HttpStatusCode.NotFound }, TimeSpan.FromSeconds(5));
+        await Assert.ThrowsAsync<HttpRequestException>(() => missing.LoadAsync(progress, Token));
+    }
+
+    [Fact]
+    public async Task UnavailableCacheDoesNotDiscardVerifiedRemoteData()
+    {
+        Directory.CreateDirectory(root);
+        await File.WriteAllTextAsync(Path.Combine(root, "Cache"), "preservar", Token);
+        using var service = Open(Signed());
+        var result = await service.LoadAsync(progress, Token);
+        Assert.Equal(CatalogOrigin.RemoteWithoutCache, result.Origin);
+        Assert.Equal("preservar", await File.ReadAllTextAsync(Path.Combine(root, "Cache"), Token));
+    }
+
+    [Fact]
+    public async Task RedirectsCannotSelectAnotherOriginOrUseAnotherCatalogCache()
+    {
+        using var service = Open(Signed());
+        await service.LoadAsync(progress, Token);
+        var redirect = new Transport { Status = HttpStatusCode.Redirect };
+        using var other = Open(redirect, Url.Replace("catalog.json", "other.json"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => other.LoadAsync(progress, Token));
+        Assert.Single(redirect.Requests);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RejectsOversizedPayloadsEvenWithoutContentLength(bool signature)
+    {
+        var transport = Signed();
+        if (signature) transport.Signature = new byte[65];
+        else transport.Bytes = new byte[256 * 1024 + 1];
+        transport.Chunked = true;
+        using var service = Open(transport);
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
+        Assert.False(Directory.Exists(root));
+    }
+
+    [Fact]
+    public async Task TimeoutUsesCacheButExplicitCancellationDoesNot()
+    {
+        using var service = Open(Signed());
+        await service.LoadAsync(progress, Token);
+        var transport = new Transport { Stall = true };
+        using var timeout = Open(transport, timeout: TimeSpan.FromMilliseconds(100));
+        Assert.Equal(CatalogOrigin.Cache, (await timeout.LoadAsync(progress, Token)).Origin);
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var waiting = new Transport { Stall = true };
+        using var cancellable = Open(waiting);
+        var pending = cancellable.LoadAsync(progress, stop.Token);
+        await waiting.Started.Task.WaitAsync(TimeSpan.FromSeconds(4), Token);
+        stop.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.Equal(CatalogStage.Downloading, progress.Stages.Last());
+    }
+
+    public void Dispose()
+    {
+        key.Dispose();
+        if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+    }
+
+    private sealed class Recorder : IProgress<CatalogStage>
+    {
+        public List<CatalogStage> Stages { get; } = [];
+        public void Report(CatalogStage value) => Stages.Add(value);
+    }
+
+    private sealed class Transport : HttpMessageHandler
+    {
+        public byte[] Bytes { get; set; } = [];
+        public byte[] Signature { get; set; } = [];
+        public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
+        public bool Chunked { get; set; }
+        public bool Stall { get; init; }
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public List<string> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var url = request.RequestUri!.AbsoluteUri;
+            Requests.Add(url);
+            Started.TrySetResult();
+            if (Stall) await Task.Delay(Timeout.Infinite, token);
+            var payload = url.EndsWith(".sig", StringComparison.Ordinal) ? Signature : Bytes;
+            var response = new HttpResponseMessage(Status) { Content = new ByteArrayContent(payload) };
+            if (Chunked) response.Content.Headers.ContentLength = null;
+            if (Status == HttpStatusCode.Redirect) response.Headers.Location = new Uri("https://other.example.org/");
+            return response;
+        }
+    }
+}
