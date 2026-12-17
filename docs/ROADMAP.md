@@ -7,9 +7,13 @@
 - [x] Fase 04: Instalación Java/Minecraft
 - [x] Fase 05: Instancias
 - [x] Fase 06: Catálogo remoto
-- [ ] Fase 07: Conexión directa
-- [ ] Fase 08: Forge/Fabric
-- [ ] Fase 09: Sincronización modpacks
+- [x] Fase 07: Conexión directa
+  - [x] 07.1 Validación del servidor por el administrador con un cliente externo
+  - [x] 07.2 Perfiles offline y cuentas oficiales opcionales
+  - [x] 07.3 Arkeology en el catálogo firmado, cargadores y sincronización de mods de cliente
+  - [x] 07.4 Validación en juego con el paquete remoto
+- [ ] Fase 08: Forge/Fabric (compatibilidad inicial con 1.21.1 adelantada a 07.3)
+- [ ] Fase 09: Sincronización modpacks (inventario de mods de cliente adelantado a 07.3)
 - [ ] Fase 10: Descarga incremental y recuperación
 - [ ] Fase 11: Interfaz personalizada
 - [ ] Fase 12: Velopack

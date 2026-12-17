@@ -1,0 +1,474 @@
+[
+  {
+    "name": "net.minecraftforge:forge:1.21.1-52.1.20:universal",
+    "path": "net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-universal.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-universal.jar",
+    "size": 2965568,
+    "sha256": "aab8963864486381c1db99e2508e57baca3914c17b9ded66d264d9c5289e864c",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:forge:1.21.1-52.1.20:client",
+    "path": "net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-client.jar",
+    "url": "",
+    "size": 28056385,
+    "sha256": "e3e35f69c16ee9169be497b14336fd8b04fcea9e1613fcead7e0c80b9acfa8e1",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:JarJarFileSystems:0.3.26",
+    "path": "net/minecraftforge/JarJarFileSystems/0.3.26/JarJarFileSystems-0.3.26.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/JarJarFileSystems/0.3.26/JarJarFileSystems-0.3.26.jar",
+    "size": 33588,
+    "sha256": "906f3b4f5402dfae04a78369f2964cb3985b3e80701e66430622af81f97896da",
+    "runtime": true
+  },
+  {
+    "name": "com.google.guava:guava:32.1.2-jre",
+    "path": "com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar",
+    "url": "https://libraries.minecraft.net/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar",
+    "size": 3041591,
+    "sha256": "bc65dea7cfd9e4dacf8419d8af0e741655857d27885bb35d943d7187fc3a8fce",
+    "runtime": true
+  },
+  {
+    "name": "com.google.guava:failureaccess:1.0.1",
+    "path": "com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+    "url": "https://libraries.minecraft.net/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+    "size": 4617,
+    "sha256": "a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:securemodules:2.2.24",
+    "path": "net/minecraftforge/securemodules/2.2.24/securemodules-2.2.24.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/securemodules/2.2.24/securemodules-2.2.24.jar",
+    "size": 101247,
+    "sha256": "40cb1fa55f48e3812eb3f823019cf906d9995bc4c9015f3f8f28471315c2a656",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:unsafe:0.9.2",
+    "path": "net/minecraftforge/unsafe/0.9.2/unsafe-0.9.2.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/unsafe/0.9.2/unsafe-0.9.2.jar",
+    "size": 7768,
+    "sha256": "f5035ab2dd1c02aa354f948a28daf2ff4215956194a98634f076ad71610fe3a4",
+    "runtime": true
+  },
+  {
+    "name": "org.ow2.asm:asm:9.9.1",
+    "path": "org/ow2/asm/asm/9.9.1/asm-9.9.1.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm/9.9.1/asm-9.9.1.jar",
+    "size": 126252,
+    "sha256": "6f3828a215c920059a5efa2fb55c233d6c54ec5cadca99ce1b1bdd10077c7ddd",
+    "runtime": true
+  },
+  {
+    "name": "org.ow2.asm:asm-tree:9.9.1",
+    "path": "org/ow2/asm/asm-tree/9.9.1/asm-tree-9.9.1.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm-tree/9.9.1/asm-tree-9.9.1.jar",
+    "size": 51963,
+    "sha256": "0f3555096b720b820bbacab0b515589bee0200bee099bda14c561738ae837ba1",
+    "runtime": true
+  },
+  {
+    "name": "org.ow2.asm:asm-util:9.9.1",
+    "path": "org/ow2/asm/asm-util/9.9.1/asm-util-9.9.1.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm-util/9.9.1/asm-util-9.9.1.jar",
+    "size": 94643,
+    "sha256": "c5ebbbeaf68126af094b42fa4800f59bc4413abd02d95b9aefad722cd257e207",
+    "runtime": true
+  },
+  {
+    "name": "org.ow2.asm:asm-commons:9.9.1",
+    "path": "org/ow2/asm/asm-commons/9.9.1/asm-commons-9.9.1.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm-commons/9.9.1/asm-commons-9.9.1.jar",
+    "size": 75010,
+    "sha256": "c2319e014ce7199f2b7f7d56d6bb991863168c3f4b6cd6c9f542a4937ef7ef88",
+    "runtime": true
+  },
+  {
+    "name": "org.ow2.asm:asm-analysis:9.9.1",
+    "path": "org/ow2/asm/asm-analysis/9.9.1/asm-analysis-9.9.1.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm-analysis/9.9.1/asm-analysis-9.9.1.jar",
+    "size": 35170,
+    "sha256": "6260bffc8ec008dd1b713702c7994e2c94d188a3da5bef9e87278a16df6a7522",
+    "runtime": true
+  },
+  {
+    "name": "de.oceanlabs.mcp:mcp_config:1.21.1-20240808.132146:srg2off",
+    "path": "de/oceanlabs/mcp/mcp_config/1.21.1-20240808.132146/mcp_config-1.21.1-20240808.132146-srg2off.jar",
+    "url": "https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp_config/1.21.1-20240808.132146/mcp_config-1.21.1-20240808.132146-srg2off.jar",
+    "size": 567256,
+    "sha256": "95a92957e05314dbdb01ec69d74dcf0ca651c5ce3cabd78a52900956d15fc9c9",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:bootstrap:2.1.8",
+    "path": "net/minecraftforge/bootstrap/2.1.8/bootstrap-2.1.8.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/bootstrap/2.1.8/bootstrap-2.1.8.jar",
+    "size": 11124,
+    "sha256": "6b0641339bc8872c4eb6978e302935d74fcc93871e3ea2b1b81f03fb3b16e708",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:bootstrap-api:2.1.8",
+    "path": "net/minecraftforge/bootstrap-api/2.1.8/bootstrap-api-2.1.8.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/bootstrap-api/2.1.8/bootstrap-api-2.1.8.jar",
+    "size": 2059,
+    "sha256": "b9b5b5b3b441a42920eeaf181395e858642874f09f64cd7f9e4a0cd7a34b8938",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:accesstransformers:8.2.2",
+    "path": "net/minecraftforge/accesstransformers/8.2.2/accesstransformers-8.2.2.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/accesstransformers/8.2.2/accesstransformers-8.2.2.jar",
+    "size": 39770,
+    "sha256": "98fb8323a249f529215d27d312fc2c4bd934eb74617771f9a0887906e2f3c456",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:eventbus:6.2.33",
+    "path": "net/minecraftforge/eventbus/6.2.33/eventbus-6.2.33.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/eventbus/6.2.33/eventbus-6.2.33.jar",
+    "size": 64014,
+    "sha256": "c9c9aab0979e08a0489fc497ba433276648d5192608e53535bad881dfe14d712",
+    "runtime": true
+  },
+  {
+    "name": "net.jodah:typetools:0.6.3",
+    "path": "net/jodah/typetools/0.6.3/typetools-0.6.3.jar",
+    "url": "https://maven.minecraftforge.net/net/jodah/typetools/0.6.3/typetools-0.6.3.jar",
+    "size": 18281,
+    "sha256": "408300867804be05d1083cc0287dd3a21295a9e76090e288013ba5a4182dc96d",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:forgespi:7.1.5",
+    "path": "net/minecraftforge/forgespi/7.1.5/forgespi-7.1.5.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/forgespi/7.1.5/forgespi-7.1.5.jar",
+    "size": 31098,
+    "sha256": "6dc1df5e18479dce2d7d65a8b706e22f70448ee79fa9123825b459b458dabcb7",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:coremods:5.2.6",
+    "path": "net/minecraftforge/coremods/5.2.6/coremods-5.2.6.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/coremods/5.2.6/coremods-5.2.6.jar",
+    "size": 31941,
+    "sha256": "2fd763b690e701eda11b7099ddbc17b2a4e2dd0969902793da78638ca8c8a8c8",
+    "runtime": true
+  },
+  {
+    "name": "org.openjdk.nashorn:nashorn-core:15.4",
+    "path": "org/openjdk/nashorn/nashorn-core/15.4/nashorn-core-15.4.jar",
+    "url": "https://maven.minecraftforge.net/org/openjdk/nashorn/nashorn-core/15.4/nashorn-core-15.4.jar",
+    "size": 2167292,
+    "sha256": "6f816e84dfd63a81d4eaa7829c08337bbaff3ec683ff3bf6bbd90d017a00dc6f",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:modlauncher:10.2.4",
+    "path": "net/minecraftforge/modlauncher/10.2.4/modlauncher-10.2.4.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/modlauncher/10.2.4/modlauncher-10.2.4.jar",
+    "size": 129138,
+    "sha256": "fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:mergetool-api:1.0",
+    "path": "net/minecraftforge/mergetool-api/1.0/mergetool-api-1.0.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/mergetool-api/1.0/mergetool-api-1.0.jar",
+    "size": 2624,
+    "sha256": "100f0c4d658b9dd73600ce4bb9c75657e0651f0f0f5e0b2f977f85d8f495350b",
+    "runtime": true
+  },
+  {
+    "name": "com.electronwill.night-config:toml:3.7.4",
+    "path": "com/electronwill/night-config/toml/3.7.4/toml-3.7.4.jar",
+    "url": "https://maven.minecraftforge.net/com/electronwill/night-config/toml/3.7.4/toml-3.7.4.jar",
+    "size": 39542,
+    "sha256": "835783cb048326b02dd701e04a7edaf141068da1e4554a1f1d37466bb4d7810b",
+    "runtime": true
+  },
+  {
+    "name": "com.electronwill.night-config:core:3.7.4",
+    "path": "com/electronwill/night-config/core/3.7.4/core-3.7.4.jar",
+    "url": "https://maven.minecraftforge.net/com/electronwill/night-config/core/3.7.4/core-3.7.4.jar",
+    "size": 360099,
+    "sha256": "ca45c88482c0f909810889df14a05350bf8ac7b82c57ebbbaf32aace8ddb6b52",
+    "runtime": true
+  },
+  {
+    "name": "org.apache.maven:maven-artifact:3.8.8",
+    "path": "org/apache/maven/maven-artifact/3.8.8/maven-artifact-3.8.8.jar",
+    "url": "https://maven.minecraftforge.net/org/apache/maven/maven-artifact/3.8.8/maven-artifact-3.8.8.jar",
+    "size": 58097,
+    "sha256": "813233a8485cbaf97b1f9a2c17cef723b068f7260a4319cf4958f221d04b9937",
+    "runtime": true
+  },
+  {
+    "name": "net.minecrell:terminalconsoleappender:1.2.0",
+    "path": "net/minecrell/terminalconsoleappender/1.2.0/terminalconsoleappender-1.2.0.jar",
+    "url": "https://maven.minecraftforge.net/net/minecrell/terminalconsoleappender/1.2.0/terminalconsoleappender-1.2.0.jar",
+    "size": 15977,
+    "sha256": "912e432c9355c4b2025d788ed87fd72bb95542e2fc967ad6875fbbeb6e1c7a1c",
+    "runtime": true
+  },
+  {
+    "name": "org.jline:jline-reader:3.25.1",
+    "path": "org/jline/jline-reader/3.25.1/jline-reader-3.25.1.jar",
+    "url": "https://maven.minecraftforge.net/org/jline/jline-reader/3.25.1/jline-reader-3.25.1.jar",
+    "size": 183668,
+    "sha256": "26333a275de502adf1dd9e6ea50aa0b4021412c71490df9ed5e88a648886ee89",
+    "runtime": true
+  },
+  {
+    "name": "org.jline:jline-terminal:3.25.1",
+    "path": "org/jline/jline-terminal/3.25.1/jline-terminal-3.25.1.jar",
+    "url": "https://maven.minecraftforge.net/org/jline/jline-terminal/3.25.1/jline-terminal-3.25.1.jar",
+    "size": 261895,
+    "sha256": "c0f5d70901255da66a94e59778b265d19f9308342578e34c88fc92d1b0c65fef",
+    "runtime": true
+  },
+  {
+    "name": "org.jline:jline-terminal-jna:3.25.1",
+    "path": "org/jline/jline-terminal-jna/3.25.1/jline-terminal-jna-3.25.1.jar",
+    "url": "https://maven.minecraftforge.net/org/jline/jline-terminal-jna/3.25.1/jline-terminal-jna-3.25.1.jar",
+    "size": 73759,
+    "sha256": "58ca9d719c373206af15775ee3cd5f268136ea0d0c4e009c3e96a6d4612d5c66",
+    "runtime": true
+  },
+  {
+    "name": "org.spongepowered:mixin:0.8.7",
+    "path": "org/spongepowered/mixin/0.8.7/mixin-0.8.7.jar",
+    "url": "https://maven.minecraftforge.net/org/spongepowered/mixin/0.8.7/mixin-0.8.7.jar",
+    "size": 1134454,
+    "sha256": "87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:JarJarSelector:0.3.26",
+    "path": "net/minecraftforge/JarJarSelector/0.3.26/JarJarSelector-0.3.26.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/JarJarSelector/0.3.26/JarJarSelector-0.3.26.jar",
+    "size": 17346,
+    "sha256": "4d06aafefb10e91759932b896f8be364acac06ce5a84925dbeb73f208a5affcb",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:JarJarMetadata:0.3.26",
+    "path": "net/minecraftforge/JarJarMetadata/0.3.26/JarJarMetadata-0.3.26.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/JarJarMetadata/0.3.26/JarJarMetadata-0.3.26.jar",
+    "size": 15863,
+    "sha256": "ad79528d4a25cfd4a3db8046917e02a305d2d9a0ebaf59d8caa8e9729c097849",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:fmlcore:1.21.1-52.1.20",
+    "path": "net/minecraftforge/fmlcore/1.21.1-52.1.20/fmlcore-1.21.1-52.1.20.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/fmlcore/1.21.1-52.1.20/fmlcore-1.21.1-52.1.20.jar",
+    "size": 122624,
+    "sha256": "5d66ad04e28ae7e9dd6750674e0ef952b872c85840eff69b5fae31b948e16577",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:fmlloader:1.21.1-52.1.20",
+    "path": "net/minecraftforge/fmlloader/1.21.1-52.1.20/fmlloader-1.21.1-52.1.20.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/fmlloader/1.21.1-52.1.20/fmlloader-1.21.1-52.1.20.jar",
+    "size": 248885,
+    "sha256": "b0dd692fa04c77a878b12751dfa028a21367fb603abdbfeb8802f123dafeb765",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:fmlearlydisplay:1.21.1-52.1.20",
+    "path": "net/minecraftforge/fmlearlydisplay/1.21.1-52.1.20/fmlearlydisplay-1.21.1-52.1.20.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/fmlearlydisplay/1.21.1-52.1.20/fmlearlydisplay-1.21.1-52.1.20.jar",
+    "size": 170276,
+    "sha256": "2f7904eda0f150b7c5defd0a2c0686287b63c278e175c7d1bb702c7ad6fa750a",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:javafmllanguage:1.21.1-52.1.20",
+    "path": "net/minecraftforge/javafmllanguage/1.21.1-52.1.20/javafmllanguage-1.21.1-52.1.20.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/javafmllanguage/1.21.1-52.1.20/javafmllanguage-1.21.1-52.1.20.jar",
+    "size": 19238,
+    "sha256": "06b3aaa52701f604fc49e267b14ad7737d9ec7d0b1621ad00cc98ed199827cb6",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:lowcodelanguage:1.21.1-52.1.20",
+    "path": "net/minecraftforge/lowcodelanguage/1.21.1-52.1.20/lowcodelanguage-1.21.1-52.1.20.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/lowcodelanguage/1.21.1-52.1.20/lowcodelanguage-1.21.1-52.1.20.jar",
+    "size": 7182,
+    "sha256": "495125dffeb1190a94c0392fd555ca12eafd3151410cda9934dc6bed4f2e01ee",
+    "runtime": true
+  },
+  {
+    "name": "net.minecraftforge:mclanguage:1.21.1-52.1.20",
+    "path": "net/minecraftforge/mclanguage/1.21.1-52.1.20/mclanguage-1.21.1-52.1.20.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/mclanguage/1.21.1-52.1.20/mclanguage-1.21.1-52.1.20.jar",
+    "size": 4921,
+    "sha256": "c14449cdde1346680fb72410744582c87c9bc79bc2aa53bc728b1dfec51e1fa2",
+    "runtime": true
+  },
+  {
+    "name": "com.github.jponge:lzma-java:1.3",
+    "path": "com/github/jponge/lzma-java/1.3/lzma-java-1.3.jar",
+    "url": "https://maven.minecraftforge.net/com/github/jponge/lzma-java/1.3/lzma-java-1.3.jar",
+    "size": 51041,
+    "sha256": "75ccc0e24d37ed5b8916e1bcffad1e067c2b1cfa21b635287f968db5c3c1963a",
+    "runtime": false
+  },
+  {
+    "name": "com.google.code.gson:gson:2.10.1",
+    "path": "com/google/code/gson/gson/2.10.1/gson-2.10.1.jar",
+    "url": "https://libraries.minecraft.net/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar",
+    "size": 283367,
+    "sha256": "4241c14a7727c34feea6507ec801318a3d4a90f070e4525681079fb94ee4c593",
+    "runtime": false
+  },
+  {
+    "name": "com.nothome:javaxdelta:2.0.1",
+    "path": "com/nothome/javaxdelta/2.0.1/javaxdelta-2.0.1.jar",
+    "url": "https://maven.minecraftforge.net/com/nothome/javaxdelta/2.0.1/javaxdelta-2.0.1.jar",
+    "size": 38995,
+    "sha256": "a661dfcb749053fc26eada2a0a8e619a8ead1ca9eda29e1698687aa2cdd80152",
+    "runtime": false
+  },
+  {
+    "name": "de.oceanlabs.mcp:mcp_config:1.21.1-20240808.132146@zip",
+    "path": "de/oceanlabs/mcp/mcp_config/1.21.1-20240808.132146/mcp_config-1.21.1-20240808.132146.zip",
+    "url": "https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp_config/1.21.1-20240808.132146/mcp_config-1.21.1-20240808.132146.zip",
+    "size": 1888456,
+    "sha256": "7aaa35810c5d3d831d4db986b622f763d3be631d6c66dbba1f8ee3e7f4c87bbb",
+    "runtime": false
+  },
+  {
+    "name": "de.siegmar:fastcsv:2.2.2",
+    "path": "de/siegmar/fastcsv/2.2.2/fastcsv-2.2.2.jar",
+    "url": "https://maven.minecraftforge.net/de/siegmar/fastcsv/2.2.2/fastcsv-2.2.2.jar",
+    "size": 32060,
+    "sha256": "bfda71abcd7c2b62db498deba24c14aec0e9059a9c183477840ac1bae9c98ad2",
+    "runtime": false
+  },
+  {
+    "name": "net.minecraftforge:ForgeAutoRenamingTool:1.0.6",
+    "path": "net/minecraftforge/ForgeAutoRenamingTool/1.0.6/ForgeAutoRenamingTool-1.0.6.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/ForgeAutoRenamingTool/1.0.6/ForgeAutoRenamingTool-1.0.6.jar",
+    "size": 95836,
+    "sha256": "072368476225ff6d29468d07c49cd04aa5eae11b8ab99ab3dd05802b07bc22c4",
+    "runtime": false
+  },
+  {
+    "name": "net.minecraftforge:binarypatcher:1.2.0",
+    "path": "net/minecraftforge/binarypatcher/1.2.0/binarypatcher-1.2.0.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/binarypatcher/1.2.0/binarypatcher-1.2.0.jar",
+    "size": 27514,
+    "sha256": "f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df",
+    "runtime": false
+  },
+  {
+    "name": "net.minecraftforge:forge:1.21.1-52.1.20:shim",
+    "path": "net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-shim.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-shim.jar",
+    "size": 15583,
+    "sha256": "6a910737e45bbb05f02b3d95576e263f9d83c1e425aa821adbd1f29a02e9595c",
+    "runtime": false
+  },
+  {
+    "name": "net.minecraftforge:installertools:1.4.3",
+    "path": "net/minecraftforge/installertools/1.4.3/installertools-1.4.3.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/installertools/1.4.3/installertools-1.4.3.jar",
+    "size": 93167,
+    "sha256": "aa8f649a671c13e3335804c4a0add53d0f4fdbfc4ae7f3fa7717ca7784c9fbe9",
+    "runtime": false
+  },
+  {
+    "name": "net.minecraftforge:srgutils:0.5.1",
+    "path": "net/minecraftforge/srgutils/0.5.1/srgutils-0.5.1.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/srgutils/0.5.1/srgutils-0.5.1.jar",
+    "size": 69815,
+    "sha256": "b9bde328a5787c43a58e29305b6bcab31e63ea52244e3ac83a07a845ab3aaf30",
+    "runtime": false
+  },
+  {
+    "name": "net.minecraftforge:srgutils:0.5.10",
+    "path": "net/minecraftforge/srgutils/0.5.10/srgutils-0.5.10.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/srgutils/0.5.10/srgutils-0.5.10.jar",
+    "size": 72377,
+    "sha256": "46e73138a2718dc2a378c2a0ac71756ce627819729c462b81dd54a60fb97387a",
+    "runtime": false
+  },
+  {
+    "name": "net.minecraftforge:srgutils:0.5.6",
+    "path": "net/minecraftforge/srgutils/0.5.6/srgutils-0.5.6.jar",
+    "url": "https://maven.minecraftforge.net/net/minecraftforge/srgutils/0.5.6/srgutils-0.5.6.jar",
+    "size": 72082,
+    "sha256": "1aaf0178677961242c52e101c1ba8e1ee96dad054295e20eb15b98f4e6fe2e3d",
+    "runtime": false
+  },
+  {
+    "name": "net.sf.jopt-simple:jopt-simple:6.0-alpha-3",
+    "path": "net/sf/jopt-simple/jopt-simple/6.0-alpha-3/jopt-simple-6.0-alpha-3.jar",
+    "url": "https://maven.minecraftforge.net/net/sf/jopt-simple/jopt-simple/6.0-alpha-3/jopt-simple-6.0-alpha-3.jar",
+    "size": 79368,
+    "sha256": "d440ceb839d6adb5cfa81aa321813d60255e68a3e9ca564c91126599310abde5",
+    "runtime": false
+  },
+  {
+    "name": "org.ow2.asm:asm-commons:9.5",
+    "path": "org/ow2/asm/asm-commons/9.5/asm-commons-9.5.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm-commons/9.5/asm-commons-9.5.jar",
+    "size": 72209,
+    "sha256": "72eee9fbafb9de8d9463f20dd584a48ceeb7e5152ad4c987bfbe17dd4811c9ae",
+    "runtime": false
+  },
+  {
+    "name": "org.ow2.asm:asm-commons:9.7",
+    "path": "org/ow2/asm/asm-commons/9.7/asm-commons-9.7.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm-commons/9.7/asm-commons-9.7.jar",
+    "size": 73426,
+    "sha256": "389bc247958e049fc9a0408d398c92c6d370c18035120395d4cba1d9d9304b7a",
+    "runtime": false
+  },
+  {
+    "name": "org.ow2.asm:asm-tree:9.5",
+    "path": "org/ow2/asm/asm-tree/9.5/asm-tree-9.5.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm-tree/9.5/asm-tree-9.5.jar",
+    "size": 51944,
+    "sha256": "3c33a648191079aeaeaeb7c19a49b153952f9e40fe86fbac5205554ddd9acd94",
+    "runtime": false
+  },
+  {
+    "name": "org.ow2.asm:asm-tree:9.7",
+    "path": "org/ow2/asm/asm-tree/9.7/asm-tree-9.7.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm-tree/9.7/asm-tree-9.7.jar",
+    "size": 51934,
+    "sha256": "62f4b3bc436045c1acb5c3ba2d8ec556ec3369093d7f5d06c747eb04b56d52b1",
+    "runtime": false
+  },
+  {
+    "name": "org.ow2.asm:asm:9.5",
+    "path": "org/ow2/asm/asm/9.5/asm-9.5.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm/9.5/asm-9.5.jar",
+    "size": 121863,
+    "sha256": "b62e84b5980729751b0458c534cf1366f727542bb8d158621335682a460f0353",
+    "runtime": false
+  },
+  {
+    "name": "org.ow2.asm:asm:9.7",
+    "path": "org/ow2/asm/asm/9.7/asm-9.7.jar",
+    "url": "https://maven.minecraftforge.net/org/ow2/asm/asm/9.7/asm-9.7.jar",
+    "size": 125428,
+    "sha256": "adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d",
+    "runtime": false
+  },
+  {
+    "name": "trove:trove:1.0.2",
+    "path": "trove/trove/1.0.2/trove-1.0.2.jar",
+    "url": "https://maven.minecraftforge.net/trove/trove/1.0.2/trove-1.0.2.jar",
+    "size": 361155,
+    "sha256": "ad68a86cfd0255a2bc0525ce11ec49640caea7e34ff91eb89c3193dcccd77f05",
+    "runtime": false
+  }
+]

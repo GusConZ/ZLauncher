@@ -27,6 +27,7 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public ICommand InstallCommand => install;
+    public MinecraftInstallation? Verified { get; private set; }
     public ICommand CancelCommand => cancel;
     public bool IsBusy => operation is not null;
     public bool IsIndeterminate => IsBusy && progress is not { TotalBytes: > 0 };
@@ -48,6 +49,7 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
     {
         using var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         operation = current;
+        Verified = null;
         progress = null;
         Status = "Validando los manifiestos oficiales…";
         Refresh();
@@ -62,6 +64,8 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
         try
         {
             var result = await service.InstallAsync(reporter, current.Token);
+            current.Token.ThrowIfCancellationRequested();
+            Verified = result;
             progress = reporter.Latest;
             Status = $"Minecraft {result.Version.Id} y Java {result.Version.JavaMajorVersion} verificados";
             ButtonText = "Verificar de nuevo";
@@ -101,7 +105,7 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
     private void Changed() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 
     // Limitar la frecuencia de mensajes al Dispatcher en descargas y lecturas de caché.
-    private sealed class UiProgress(Action<InstallationProgress> update) : IProgress<InstallationProgress>
+    internal sealed class UiProgress(Action<InstallationProgress> update) : IProgress<InstallationProgress>
     {
         private readonly SynchronizationContext? context = SynchronizationContext.Current;
         private long nextUpdate;

@@ -77,9 +77,12 @@ public sealed class MinecraftInstaller : IMinecraftInstaller
         }
     }
 
-    private static async Task VerifyExistingAsync(InstallationManifest plan, string directory,
+    internal static async Task VerifyExistingAsync(InstallationManifest plan, string directory,
         IProgress<InstallationProgress>? progress, CancellationToken token)
     {
+        var runtime = Directory.GetParent(directory) ?? throw new InvalidDataException("Ruta de instalación inválida.");
+        if (runtime.Parent is null || IsLink(runtime.Parent.FullName) || IsLink(runtime.FullName) || IsLink(directory))
+            throw new InvalidDataException("La instalación no admite enlaces.");
         var total = plan.Files.Sum(f => f.Size);
         long bytes = 0;
         var completed = 0;

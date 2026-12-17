@@ -10,6 +10,6 @@ public interface IMinecraftInstaller
 }
 
 public sealed record InstallationProgress(int CompletedFiles, int TotalFiles, long Bytes, long TotalBytes,
-    bool Verifying = false);
+    bool Verifying = false, string? Stage = null);
 
 public sealed record MinecraftInstallation(MinecraftVersionInfo Version, string Root, string JavaExecutable);

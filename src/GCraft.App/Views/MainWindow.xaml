@@ -45,119 +45,171 @@
             <Setter Property="Padding" Value="22,18" />
         </Style>
     </Window.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Background="#F3F6F7">
-        <StackPanel Margin="28,22">
-            <DockPanel Margin="0,0,0,18">
-                <Border DockPanel.Dock="Right" Background="#D9EDE8" CornerRadius="6" Padding="10,5"
-                        VerticalAlignment="Center">
-                    <TextBlock Text="Entorno de prueba" FontSize="12" FontWeight="SemiBold" Foreground="#125D52" />
+    <Grid Background="{Binding Background, RelativeSource={RelativeSource AncestorType=Window}}">
+        <ScrollViewer x:Name="Welcome" Visibility="{Binding ShowPrompt, Converter={StaticResource VisibleWhen}}"
+                      VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Center">
+            <StackPanel MaxWidth="432" Margin="22,20" VerticalAlignment="Center">
+                <DockPanel Margin="0,0,0,18">
+                    <Border DockPanel.Dock="Right" Background="#D9EDE8" CornerRadius="6" Padding="10,5"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="Modo offline" FontWeight="SemiBold" Foreground="#125D52" />
+                    </Border>
+                    <TextBlock Text="{Binding Title}" FontSize="23" FontWeight="Bold" />
+                </DockPanel>
+                <Border Background="White" CornerRadius="12" BorderBrush="#DBE4E6" BorderThickness="1">
+                    <StackPanel>
+                        <Viewbox Stretch="Uniform" IsHitTestVisible="False">
+                            <Canvas Width="430" Height="112" RenderOptions.EdgeMode="Aliased">
+                                <Path Fill="#B9EAE3" Data="M0,112 V12 Q0,0 12,0 H418 Q430,0 430,12 V112 Z" />
+                                <Path Fill="#FFEDAA" Data="M304,18 h38 v38 h-38Z"/>
+                                <Path Fill="#EEFCF6" Data="M36,27 h24 v-7 h32 v7 h17 v6 h-73Z M190,37 h15 v-6 h25 v6 h15 v6 h-55Z"/>
+                                <Path Fill="#80CCBC" Data="M0,112V69H40V58H92V70H133V60H151V48H184V59H204V72H230V81H263V64H291V53H311V66H355V46H392V59H430V112Z"/>
+                                <Path Fill="#399B8B" Data="M0,112V64H24V51H52V65H83V77H113V85H158V73H185V66H222V76H261V87H307V75H336V64H380V59H430V112Z"/>
+                                <Path Fill="#116A60" Data="M0,112V80H55V89H116V97H172V105H254V98H299V89H351V78H398V68H430V112Z M95,92V73H79V54H86V46H110V54H117V73H102V92Z M362,82V55H345V36H352V27H379V36H386V55H370V82Z"/>
+                                <Path Fill="#0C4747" Data="M0,112V91H33V81H16V53H25V43H51V53H61V81H43V91H67V99H103V106H146V112Z M307,112V104H347V95H387V86H430V112Z"/>
+                            </Canvas>
+                        </Viewbox>
+                        <StackPanel Margin="30,24,30,28">
+                            <Label Content="_Nombre de jugador" Target="{Binding ElementName=PlayerName}"
+                                   Foreground="#162D32" FontWeight="SemiBold" FontSize="21" Padding="0,0,0,12" />
+                            <TextBox x:Name="PlayerName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding CanEdit}" FontSize="18" Padding="10,8" BorderBrush="#80AAA6"
+                                     AutomationProperties.Name="Nombre de jugador" AutomationProperties.HelpText="{Binding Text, ElementName=NameHint}" />
+                            <TextBlock x:Name="NameHint" Text="De 3 a 16 caracteres. Usa A–Z, a–z, números o guion bajo."
+                                       FontSize="13" Foreground="#456067" Margin="0,7,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Status}" Margin="0,5,0,0" TextWrapping="Wrap"
+                                       Foreground="#984120" AutomationProperties.LiveSetting="Polite" />
+                            <Button x:Name="ContinueButton" Content="Continuar" Command="{Binding SaveCommand}"
+                                    IsDefault="{Binding CanEdit}" FontSize="16" Padding="14,10" Margin="0,8,0,0"
+                                    Background="#086658" Foreground="White" BorderBrush="#086658" />
+                            <Button Content="Continuar sin guardar" Margin="0,10,0,0" Command="{Binding ContinueWithoutSavingCommand}"
+                                    Visibility="{Binding CanContinueWithoutSaving, Converter={StaticResource VisibleWhen}}" />
+                            <Button x:Name="OfficialButton" Content="Iniciar sesión con Microsoft" Margin="0,10,0,0"
+                                    Visibility="{Binding ShowMicrosoft, Converter={StaticResource VisibleWhen}}"
+                                    Command="{Binding MicrosoftCommand}" />
+                            <Button Content="Cancelar" Margin="0,10,0,0" Command="{Binding CancelSignInCommand}"
+                                    Visibility="{Binding IsSigningIn, Converter={StaticResource VisibleWhen}}" />
+                        </StackPanel>
+                    </StackPanel>
                 </Border>
-                <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="26" />
-            </DockPanel>
-            <Border Style="{StaticResource Section}" DataContext="{Binding Catalog}">
-                <StackPanel>
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Actualizar" Command="{Binding RefreshCommand}"
-                                Padding="14,6" AutomationProperties.Name="Actualizar catálogo" />
-                        <Button DockPanel.Dock="Right" Content="Cancelar" Command="{Binding CancelCommand}"
-                                Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}"
-                                Padding="14,6" Margin="0,0,8,0" AutomationProperties.Name="Cancelar consulta" />
-                        <TextBlock Text="Servidores" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <StackPanel Visibility="{Binding HasServers, Converter={StaticResource VisibleWhen}}">
-                        <ComboBox x:Name="CatalogServers" Margin="0,12,0,0" ItemsSource="{Binding Servers}"
-                                  SelectedItem="{Binding Selected, Mode=TwoWay}" DisplayMemberPath="Name"
-                                  Padding="8,5" AutomationProperties.Name="Servidor del catálogo" />
-                        <TextBlock Text="{Binding Details}" FontWeight="SemiBold" Foreground="#125D52"
-                                   Margin="0,8,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="Puedes cambiar tu nombre en cualquier momento." Foreground="#456067"
+                           FontSize="13" HorizontalAlignment="Center" Margin="0,14,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+        <ScrollViewer x:Name="Home" Visibility="{Binding HasPlayer, Converter={StaticResource VisibleWhen}}"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,22">
+                <DockPanel Margin="0,0,0,18">
+                    <Button DockPanel.Dock="Right" Content="Cambiar perfil" Command="{Binding ChangeProfileCommand}"
+                            VerticalAlignment="Center" Padding="12,6" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding PlayerName}" FontWeight="Bold" FontSize="23" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Foreground="#125D52" FontSize="13"><Run Text="{Binding Mode, Mode=OneWay}"/> · Entorno de prueba</TextBlock>
                     </StackPanel>
-                    <TextBlock Text="{Binding Status}" Foreground="#456067" FontSize="13" Margin="0,8,0,0"
-                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Section}" Margin="0,14,0,0" DataContext="{Binding Installation}">
-                <StackPanel>
-                    <TextBlock Text="Minecraft 1.21.1" FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock Text="Vanilla   ·   Java 21   ·   Windows x64" Foreground="#456067" Margin="0,3,0,18" />
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Percent, StringFormat={}{0:N0}%}"
-                                   FontWeight="SemiBold" Margin="12,0,0,0" />
-                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                    </DockPanel>
-                    <ProgressBar Height="9" Margin="0,10,0,7" Maximum="100" Foreground="#087D6B"
-                                 Background="#E3ECEC" BorderThickness="0" IsIndeterminate="{Binding IsIndeterminate}"
-                                 Value="{Binding Percent, Mode=OneWay}" AutomationProperties.Name="Progreso de instalación" />
-                    <TextBlock Text="{Binding Details}" FontSize="13" Foreground="#456067" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
-                        <Button Content="{Binding ButtonText}" Command="{Binding InstallCommand}"
-                                Background="#086658" Foreground="White" BorderBrush="#086658" />
-                        <Button Content="_Cancelar" Margin="10,0,0,0" Command="{Binding CancelCommand}" />
+                </DockPanel>
+                <Border Style="{StaticResource Section}" Margin="0,0,0,14" DataContext="{Binding Catalog}"
+                        Visibility="{Binding DataContext.ShowCatalog, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhen}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Actualizar" Command="{Binding RefreshCommand}"
+                                    Padding="14,6" AutomationProperties.Name="Actualizar catálogo" />
+                            <Button DockPanel.Dock="Right" Content="Cancelar" Command="{Binding CancelCommand}"
+                                    Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}"
+                                    Padding="14,6" Margin="0,0,8,0" AutomationProperties.Name="Cancelar consulta" />
+                            <TextBlock Text="Servidores" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <StackPanel Visibility="{Binding HasServers, Converter={StaticResource VisibleWhen}}">
+                            <ComboBox x:Name="CatalogServers" Margin="0,12,0,0" ItemsSource="{Binding Servers}"
+                                      SelectedItem="{Binding Selected, Mode=TwoWay}" DisplayMemberPath="Name"
+                                      Padding="8,5" AutomationProperties.Name="Servidor del catálogo" />
+                            <TextBlock Text="{Binding Details}" FontWeight="SemiBold" Foreground="#125D52"
+                                       Margin="0,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Status}" Foreground="#456067" FontSize="13" Margin="0,8,0,0"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        <DockPanel Margin="0,12,0,0" DataContext="{Binding DataContext.Connection, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <Button x:Name="PlayArkeology" DockPanel.Dock="Right" Content="Jugar"
+                                    Command="{Binding ConnectCommand}" Padding="30,10" FontSize="16" Margin="12,0,0,0"
+                                    Background="#086658" Foreground="White" BorderBrush="#086658" />
+                            <Button DockPanel.Dock="Right" Content="Cancelar" Command="{Binding CancelCommand}"
+                                    Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}" Padding="10,7" />
+                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       AutomationProperties.LiveSetting="Polite" Foreground="#125D52" />
+                        </DockPanel>
                     </StackPanel>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Section}" Margin="0,14,0,0" DataContext="{Binding Instances}">
-                <StackPanel>
-                    <TextBlock Text="Instancias locales" FontSize="18" FontWeight="SemiBold" />
-                    <TextBlock Text="Cada instancia conserva sus propios mundos, capturas y ajustes."
-                               Foreground="#456067" FontSize="13" Margin="0,4,0,12" TextWrapping="Wrap" />
-                    <Grid IsEnabled="{Binding CanEdit}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid>
-                            <TextBox x:Name="InstanceName" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
-                                     VerticalContentAlignment="Center" Padding="8,4" BorderBrush="#BCCFD1"
-                                     AutomationProperties.Name="Nombre de la nueva instancia" />
-                            <TextBlock Text="Nombre de la nueva instancia" IsHitTestVisible="False"
-                                       Margin="11,0" VerticalAlignment="Center" Foreground="#526B72">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Text, ElementName=InstanceName}" Value="">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Grid>
-                        <Button Grid.Column="1" Content="Crear y activar" Margin="10,0,0,0"
-                                Command="{Binding CreateCommand}" />
-                        <ComboBox Grid.Row="1" Margin="0,9,0,0" ItemsSource="{Binding Items}"
-                                  SelectedItem="{Binding Selected, Mode=TwoWay}" DisplayMemberPath="Name"
-                                  AutomationProperties.Name="Instancias disponibles" Padding="8,4"
-                                  VerticalContentAlignment="Center" />
-                        <Button Grid.Row="1" Grid.Column="1" Content="Activar" Margin="10,9,0,0"
-                                Command="{Binding SelectCommand}" />
-                    </Grid>
-                    <TextBlock Text="{Binding Status}" Margin="0,10,0,0" TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Polite" Foreground="#125D52" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Section}" Margin="0,14,0,0">
-                <StackPanel>
-                    <TextBlock Text="Perfil local" FontSize="18" FontWeight="SemiBold" />
-                    <Label Content="_Nombre de jugador" Target="{Binding ElementName=PlayerName}" Padding="0,10,0,6" />
-                    <DockPanel>
-                        <Button Content="_Guardar nombre" DockPanel.Dock="Right" Margin="10,0,0,0"
-                                Command="{Binding SaveCommand}" />
-                        <TextBox x:Name="PlayerName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding CanEdit}" VerticalContentAlignment="Center" Padding="8,4"
-                                 BorderBrush="#BCCFD1" />
-                    </DockPanel>
-                    <TextBlock Text="De 3 a 16 caracteres. Usa A–Z, a–z, números o guion bajo."
-                               Foreground="#456067" FontSize="13" Margin="0,7,0,10" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                </StackPanel>
-            </Border>
-            <TextBlock Text="El perfil local no acredita la propiedad del juego. El inicio del juego sigue pendiente."
-                       Margin="2,12,2,0" Foreground="#456067" TextWrapping="Wrap" FontSize="12" />
-        </StackPanel>
-    </ScrollViewer>
+                </Border>
+                <Border Style="{StaticResource Section}" DataContext="{Binding Installation}">
+                    <StackPanel>
+                        <TextBlock Text="Minecraft 1.21.1" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="Instalación base   ·   Java 21   ·   Windows x64" Foreground="#456067" Margin="0,3,0,18" />
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Percent, StringFormat={}{0:N0}%}"
+                                       FontWeight="SemiBold" Margin="12,0,0,0" />
+                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        </DockPanel>
+                        <ProgressBar Height="9" Margin="0,10,0,7" Maximum="100" Foreground="#087D6B"
+                                     Background="#E3ECEC" BorderThickness="0" IsIndeterminate="{Binding IsIndeterminate}"
+                                     Value="{Binding Percent, Mode=OneWay}" AutomationProperties.Name="Progreso de instalación" />
+                        <TextBlock Text="{Binding Details}" FontSize="13" Foreground="#456067" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                            <Button Content="{Binding ButtonText}" Command="{Binding InstallCommand}"
+                                    IsEnabled="{Binding DataContext.Connection.CanManage, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Background="#086658" Foreground="White" BorderBrush="#086658" />
+                            <Button Content="_Cancelar" Margin="10,0,0,0" Command="{Binding CancelCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Section}" Margin="0,14,0,0" DataContext="{Binding Instances}"
+                        IsEnabled="{Binding DataContext.Connection.CanManage, RelativeSource={RelativeSource AncestorType=Window}}">
+                    <Expander>
+                        <Expander.Header>
+                            <TextBlock Text="Instancias locales" FontSize="17" FontWeight="SemiBold" Margin="4,0" />
+                        </Expander.Header>
+                        <StackPanel Margin="0,8,0,0">
+                            <TextBlock Text="Cada instancia conserva sus propios mundos, capturas y ajustes."
+                                       Foreground="#456067" FontSize="13" Margin="0,4,0,12" TextWrapping="Wrap" />
+                            <Grid IsEnabled="{Binding CanEdit}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid>
+                                    <TextBox x:Name="InstanceName" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
+                                             VerticalContentAlignment="Center" Padding="8,4" BorderBrush="#BCCFD1"
+                                             AutomationProperties.Name="Nombre de la nueva instancia" />
+                                    <TextBlock Text="Nombre de la nueva instancia" IsHitTestVisible="False"
+                                               Margin="11,0" VerticalAlignment="Center" Foreground="#526B72">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=InstanceName}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                                <Button Grid.Column="1" Content="Crear y activar" Margin="10,0,0,0"
+                                        Command="{Binding CreateCommand}" />
+                                <ComboBox Grid.Row="1" Margin="0,9,0,0" ItemsSource="{Binding Items}"
+                                          SelectedItem="{Binding Selected, Mode=TwoWay}" DisplayMemberPath="Name"
+                                          AutomationProperties.Name="Instancias disponibles" Padding="8,4"
+                                          VerticalContentAlignment="Center" />
+                                <Button Grid.Row="1" Grid.Column="1" Content="Activar" Margin="10,9,0,0"
+                                        Command="{Binding SelectCommand}" />
+                            </Grid>
+                            <TextBlock Text="{Binding Status}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" Foreground="#125D52" />
+                        </StackPanel>
+                    </Expander>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Window>

@@ -1,5 +1,87 @@
 # Estado
 
+## 2026-12-16 · Fase 07.4 aprobada
+
+El administrador confirmó la sincronización del paquete y la entrada al servidor Arkeology con Fabric desde GCraft. Queda validado ese flujo de extremo a extremo. Forge se comprobó hasta preparar el proceso y sigue sin prueba en juego.
+
+## 2026-12-16 · Fase 07.3 ampliada, registro de implementación
+
+**07.2 aprobada.** El administrador confirmó que pudo entrar a Arkeology desde GCraft con el perfil local de la 07.2. En la 07.3 se adelantó el trabajo de cargadores y sincronización solicitado para Minecraft Java 1.21.1. La entrada al mundo con el nuevo paquete queda pendiente de la 07.4.
+
+### Publicación y funcionamiento
+
+- Se publicó [bbe046b en GusConZ/GCraft.Catalog](https://github.com/GusConZ/GCraft.Catalog/commit/bbe046b93d4b93785998b4a8903c29ff2bd08779) en `main`. Solo se enviaron `README.md`, `catalog.json` y `catalog.json.sig`. Se conservan los dos ejemplos y se añade Arkeology como primera opción, con `Arkeology.aternos.me:34929`. El lector de GCraft descargó y validó la nueva firma desde la URL pública.
+- La dirección, el puerto, el cargador y los mods proceden del catálogo firmado de esquema 2. Se conserva la consulta de esquema 1. La nueva clave de confianza sustituye la clave efímera de pruebas. El material de firma cifrado en `artifacts/catalog-signing/` debe conservarse para futuras publicaciones y no se distribuye con el launcher.
+- **Jugar** prepara automáticamente la base Vanilla, Java 21, el cargador de la entrada seleccionada y el paquete del cliente. Arkeology usa **Fabric 0.20.1** y [Fabric API 0.116.19+1.21.1](https://modrinth.com/mod/fabric-api/version/xAFIszFy). Se comprobó el SHA-512 publicado por Modrinth y se fijó el SHA-256 del JAR de 2.453.994 bytes en el catálogo.
+- **Forge 52.1.20** se probó en una instalación independiente con un paquete vacío. Se ejecutó su instalador oficial verificado con el Java aislado autorizado y se comprobó el resultado del instalador sin conexión integrado en GCraft. Forge no se mezcla con Fabric ni se ofrece como segundo cargador simultáneo de Arkeology.
+- Las descargas se limitan a los orígenes permitidos. Las bibliotecas y los mods se verifican por tamaño y SHA-256. La sincronización reutiliza los mods válidos, reemplaza el conjunto mediante una carpeta temporal y guarda el anterior. Se separan ajustes, mods y mundos por instancia y cargador. El alcance actual cubre JAR de cliente con enlace directo de Modrinth. Las dependencias de cada mod deben figurar explícitamente en el manifiesto.
+
+### Verificación final
+
+| Configuración | Errores | Advertencias | Correctas | Fallidas | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Debug | 0 | 0 | 224 de 224 | 0 | 0 |
+| Release | 0 | 0 | 224 de 224 | 0 | 0 |
+
+Se ejecutaron `dotnet build GCraft.Launcher.slnx` y `dotnet test --solution GCraft.Launcher.slnx` en ambas configuraciones. Los 17 casos adicionales cubren el esquema del catálogo, firma y caché, cambio de destino, argumentos de ambos cargadores, rutas, integridad, cancelación, recuperación y descargas incrementales. No se añadieron paquetes NuGet.
+
+La prueba WPF automatizada utilizó un perfil temporal, los 4.366 archivos de la base verificada y el catálogo público. Se preparó la solicitud de Arkeology con su mod real. Para la comprobación aparte de Forge se sustituyó el paquete en memoria sin cambiar la publicación. Se comprobó la existencia de las 79 entradas de la ruta de clases de Fabric y las 108 de Forge, las clases principales, las carpetas de juego independientes y un solo destino de Quick Play. Las evidencias locales son `artifacts/phase073/smoke/play.png` y `artifacts/phase073/smoke/verification.json`.
+
+No se inició Minecraft ni se modificaron Aternos o `.minecraft`. No se publicó el código del launcher. La rama local `feature/fase-07` conserva los cambios sin commit. Queda por validar en juego la carga de Fabric API y la entrada al servidor con esta compilación. Forge se ha validado hasta construir el proceso, sin probar un servidor Forge.
+
+## 2026-12-16 · Fase 07.2 aprobada (registro anterior)
+
+**07.1 aprobada.** El administrador confirmó que entró a Arkeology desde PineconeMC y que el servidor funcionaba. Esta validación corresponde al servidor de Aternos con Fabric 1.21.1. La conexión desde GCraft sigue pendiente.
+
+### Perfiles y cuentas
+
+- Al abrir la ventana se solicita un nombre en modo offline. El último nombre local se ofrece para confirmar o sustituir. Se puede volver mediante **Cambiar perfil**. El formulario admite nombres de 3 a 16 caracteres y funciona sin red ni contraseña.
+- El panel se abre tras confirmar. Se mantienen la ruta de GCraft y el formato del archivo de perfil. Si falla el almacenamiento, se puede continuar sin guardar. No se modificó `.minecraft`.
+- El adaptador de Microsoft se conserva en el proyecto. Esta compilación no lo activa, ni siquiera si se definen las antiguas variables de entorno. GCraft no solicita una contraseña ni una cuenta al confirmar el perfil.
+- **Jugar** usa el perfil offline nativo de CmlLib.Core exclusivamente para `Arkeology.aternos.me:34929` con Minecraft 1.21.1. Al cambiar de perfil o cerrar la aplicación se descarta la selección. El catálogo no puede sustituir ese destino. Un nombre de jugador no acredita identidad ni licencia.
+- Si no hay instancias, al pulsar **Jugar** GCraft crea la instancia **Arkeology**. Si ya existe una activa, la conserva. Se puede cancelar la preparación de Minecraft Vanilla y Java 21. El cliente de esta fase requiere que el servidor acepte Vanilla sin mods obligatorios.
+
+### Verificación de la fase 07.2
+
+| Configuración | Errores de compilación | Advertencias | Pruebas correctas | Fallidas | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Debug | 0 | 0 | 207 de 207 | 0 | 0 |
+| Release | 0 | 0 | 207 de 207 | 0 | 0 |
+
+- Se restauraron `CmlLib.Core.Auth.Microsoft 3.5.2` y `Microsoft.Identity.Client 4.93.0` en el adaptador con .NET 10 y CmlLib.Core 4.1.0. La consulta de NuGet para GCraft.Minecraft no informó vulnerabilidades conocidas en las dependencias directas o transitivas.
+- Las pruebas sin red simularon las respuestas de Xbox y Minecraft, con y sin licencia. También verificaron cancelación, caducidad, revocación, cambio de perfil, dos identidades del mismo nombre y permisos locales por destino. Por decisión del administrador, la prueba con una cuenta Microsoft real queda fuera de los criterios de cierre de la fase 07.2. La opción sigue oculta.
+- La primera revisión del formulario dejó nueve comprobaciones WPF en `artifacts/phase072-check/`. Tras habilitar el destino local se añadieron cinco casos automatizados que prueban la selección del nombre y el servidor, la creación y reutilización de instancias, el fallo de instalación y las cancelaciones.
+- La comprobación WPF actual se ejecutó con un perfil temporal, índices de prueba locales y la instalación real de `artifacts/integration-test/`. Se pulsó **Jugar** mediante su comando, se verificaron 4.366 archivos (1.023.451.950 bytes) y se construyó el proceso con el nombre de prueba, la carpeta aislada y un único destino de Quick Play. La prueba interceptó la solicitud antes de ejecutar Java. Capturas e informe en `artifacts/phase072-arkeology/profile.png`, `play.png` y `verification.json`, excluidos de Git.
+
+**Acceso de amigos a Arkeology.** La [lista blanca de Aternos](https://support.aternos.org/en/1074-using-a-whitelist-allowlist) permite filtrar los nombres sin una contraseña adicional. Se activa en **Opciones → Lista blanca** y se administra en **Jugadores → Lista blanca**. Con Cracked activo alguien puede elegir el nombre de un amigo. Esta lista no verifica la identidad del jugador ni proporciona una sesión a GCraft. No se comprobó ni modificó la lista del servidor.
+
+No se cambió el catálogo, no se ejecutó Minecraft ni se contactó con Arkeology desde GCraft. Se mantiene la rama local `feature/fase-07` sin nuevo commit ni publicación. La fase 07.3 sigue sin iniciar.
+
+## 2026-12-16 · Fase 07 iniciada, conexión directa pendiente de validación en juego
+
+El commit local `2da961d` registra la fase 06 aprobada en `feature/fase-06`. Los cambios de conexión directa permanecen sin commit en `feature/fase-07`. No se publicó el launcher ni se modificó el catálogo público. La fase 08 sigue sin iniciar.
+
+### Alcance y límites
+
+- Core comprueba el destino seleccionado, la procedencia del catálogo, la instancia activa, la compatibilidad de Vanilla 1.21.1 con Java 21 y el perfil. WPF muestra los requisitos pendientes en **Jugar en servidor**, evita inicios simultáneos y permite cancelar la preparación.
+- El adaptador de Minecraft vuelve a comprobar la firma del inventario y los archivos instalados. Prepara el proceso con CmlLib.Core 4.1.0 y un único argumento de Quick Play para el host y el puerto del servidor. Solo inicia el cliente si obtiene una sesión autorizada y la política sigue permitiendo el uso del perfil. No se agregaron dependencias.
+- **La aplicación aún no permite jugar.** Se conserva la política que deniega por defecto el uso del perfil local y no hay un proveedor de sesiones autorizado configurado. Los servidores ficticios de `example.org` y los catálogos recuperados de caché se pueden consultar, pero no habilitan el inicio. No se implementó autenticación.
+
+### Verificaciones de la fase 07
+
+| Configuración | Compilación | Pruebas correctas | Fallidas | Omitidas |
+| --- | --- | ---: | ---: | ---: |
+| Debug | 0 errores, 0 advertencias | 188 | 0 | 0 |
+| Release | 0 errores, 0 advertencias | 188 | 0 | 0 |
+
+Se ejecutaron `dotnet build GCraft.Launcher.slnx -c <configuración> --no-restore -m:1` y `dotnet test --solution GCraft.Launcher.slnx -c <configuración> --no-build --no-restore`. Las 22 pruebas nuevas cubren los requisitos de conexión, la selección, la cancelación, la revocación de permisos, la falta de sesión, la verificación fallida y los argumentos del proceso. Dos casos iniciales fallaron porque CmlLib rechazó una sesión vacía al construir el proceso. Se corrigieron los datos sintéticos de prueba y dos advertencias del analizador de xUnit.
+
+En una prueba independiente se consultó por HTTPS el catálogo firmado de GitHub y se abrió WPF fuera de pantalla con una instancia temporal. Se reutilizaron los tres descriptores oficiales de la fase 04 y se verificaron localmente 4.366 archivos (1.023.451.950 bytes). El botón permaneció deshabilitado para ambos ejemplos. En el comprobador se invocó por separado el constructor de procesos con datos sintéticos en memoria y se comprobó que preparaba `--quickPlayMultiplayer norte.example.org:25565` y `--quickPlayMultiplayer sur.example.org:25566`, cada uno en su propio proceso sin iniciar. Se confirmaron la ruta de Java, las bibliotecas compartidas y la carpeta de juego aislada.
+
+Las evidencias locales `artifacts/phase07-check/connection.png` y `artifacts/phase07-check/verification.json` están excluidas de Git. No se ejecutaron Java ni Minecraft, no se modificó `.minecraft` y no se contactó con los servidores de juego.
+
+**Pendiente para validar la conexión de extremo a extremo.** Se necesita una política de autorización de confianza, un proveedor de sesión con licencia válida, un servidor real compatible y encendido, y autorización para ejecutar Minecraft y probar la entrada al servidor.
+
 ## 2026-12-16 · Fase 06 aprobada, catálogo público de prueba
 
 El commit local `df62782` registra la fase 05 aprobada en `feature/fase-05`. La fase 06 se implementó y validó en `feature/fase-06`. El launcher permanece local y sin remotos. Solo se publicó el catálogo de prueba autorizado en un repositorio independiente.

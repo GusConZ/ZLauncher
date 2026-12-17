@@ -1,6 +1,9 @@
 namespace GCraft.Core.Catalog;
 
-public sealed record CatalogServer(string Id, string Name, string Host, int Port, string MinecraftVersion);
+public sealed record CatalogServer(string Id, string Name, string Host, int Port, string MinecraftVersion)
+{
+    public ClientPack? Pack { get; init; }
+}
 
 public sealed class ServerCatalog
 {
@@ -23,6 +26,7 @@ public sealed class ServerCatalog
                 !ValidVersion(server.MinecraftVersion))
                 throw new InvalidDataException("El catálogo contiene un servidor inválido o repetido.");
 
+            server.Pack?.Validate(server.MinecraftVersion);
             entries.Add(server);
         }
 

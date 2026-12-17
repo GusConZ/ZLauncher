@@ -34,6 +34,31 @@ public sealed class RemoteServerCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task SignatureCoversLoaderAndModListAndCacheKeepsThem()
+    {
+        var json = """
+            {"schema":2,"servers":[{"id":"arkeology","name":"Sur","host":"sur.test","port":34929,
+            "minecraftVersion":"1.21.1","pack":{"loader":"fabric","version":"0.20.1","mods":[
+            {"file":"test.jar","url":"https://cdn.modrinth.com/data/a/versions/b/test.jar","size":3,
+            "sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}}]}
+            """;
+        var transport = Signed(json);
+        using var service = Open(transport);
+        var result = await service.LoadAsync(progress, Token);
+        Assert.Equal("test.jar", Assert.Single(Assert.Single(result.Catalog.Servers).Pack!.Mods).File);
+        transport.Bytes = Encoding.UTF8.GetBytes(json.Replace("34929", "34930"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
+        transport.Bytes = Encoding.UTF8.GetBytes(json.Replace("test.jar", "otro.jar"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
+        using var incompatible = Open(Signed(json.Replace("0.20.1", "0.20.0")));
+        await Assert.ThrowsAsync<InvalidDataException>(() => incompatible.LoadAsync(progress, Token));
+        using var offline = Open(new Transport { Status = HttpStatusCode.ServiceUnavailable });
+        var cached = await offline.LoadAsync(progress, Token);
+        Assert.Equal(CatalogOrigin.Cache, cached.Origin);
+        Assert.Equal("test.jar", Assert.Single(Assert.Single(cached.Catalog.Servers).Pack!.Mods).File);
+    }
+
+    [Fact]
     public async Task DownloadsOnlyConfiguredPairAndVerifiesBeforeSaving()
     {
         var transport = Signed();

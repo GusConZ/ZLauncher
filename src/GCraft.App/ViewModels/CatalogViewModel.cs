@@ -18,6 +18,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     public CatalogViewModel(IServerCatalogSource? source, CancellationToken lifetime, bool invalidConfig = false)
     {
         this.source = source;
+        Configured = source is not null || invalidConfig;
         this.lifetime = lifetime;
         refresh = new ActionCommand(() => source is not null && !IsBusy && !lifetime.IsCancellationRequested,
             () => _ = RefreshAsync());
@@ -28,10 +29,12 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+    public bool Configured { get; }
     public ICommand RefreshCommand => refresh;
     public ICommand CancelCommand => cancel;
     public Task Running { get; private set; } = Task.CompletedTask;
     public bool IsBusy => operation is not null;
+    public CatalogResult? Current { get; private set; }
     public string Status { get; private set; }
     public IReadOnlyList<CatalogServer> Servers { get; private set; } = [];
     public bool HasServers => Servers.Count > 0;
@@ -49,7 +52,9 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     }
 
     public string Details => Selected is { } item
-        ? $"{item.Host}:{item.Port}   ·   Minecraft {item.MinecraftVersion}" : "";
+        ? $"{item.Host}:{item.Port}   ·   Minecraft {item.MinecraftVersion}" +
+          (item.Pack is { } pack ? $"\n{(pack.Loader == "fabric" ? "Fabric" : "Forge")} {pack.Version}   ·   " +
+              (pack.Mods.Count == 1 ? pack.Mods[0].File : $"{pack.Mods.Count} mods") : "") : "";
 
     public Task RefreshAsync()
     {
@@ -61,6 +66,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     {
         using var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         operation = current;
+        Current = null;
         Status = "Descargando catálogo…";
         NotifyState();
         var progress = new Progress<CatalogStage>(stage =>
@@ -80,11 +86,13 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
         {
             var result = await service.LoadAsync(progress, current.Token);
             current.Token.ThrowIfCancellationRequested();
+            Current = result;
             var previousId = selected?.Id;
             Servers = result.Catalog.Servers;
             Changed(nameof(Servers));
             Changed(nameof(HasServers));
-            Selected = Servers.FirstOrDefault(s => s.Id == previousId) ?? Servers.FirstOrDefault();
+            Selected = Servers.FirstOrDefault(s => s.Id == previousId) ??
+                Servers.FirstOrDefault(s => s.Id == "arkeology") ?? Servers.FirstOrDefault();
             Status = result.Origin switch
             {
                 CatalogOrigin.Cache => "Catálogo remoto inaccesible. Copia local verificada, posiblemente desactualizada.",

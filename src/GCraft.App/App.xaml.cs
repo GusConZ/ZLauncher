@@ -9,6 +9,7 @@ using GCraft.Infrastructure.Instances;
 using GCraft.Infrastructure.Profiles;
 using GCraft.Minecraft.Installation;
 using GCraft.Minecraft.Instances;
+using GCraft.Minecraft.Launch;
 
 namespace GCraft.App;
 
@@ -16,6 +17,7 @@ public partial class App : Application
 {
     private readonly CancellationTokenSource lifetime = new();
     private MojangFileSource? source;
+    private readonly PackFileSource packSource = new();
     private RemoteServerCatalog? catalogSource;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -31,31 +33,45 @@ public partial class App : Application
 
         var dataRoot = Path.Combine(local, "GCraft");
         var store = new JsonLocalProfileStore(dataRoot);
-        var instances = new InstanceViewModel(new InstanceManager(new JsonInstanceStore(dataRoot)), lifetime.Token);
-        var installation = CreateInstallation();
+        var manager = new InstanceManager(new JsonInstanceStore(dataRoot));
+        var instances = new InstanceViewModel(manager, lifetime.Token);
+        var installer = CreateInstaller();
+        var installation = new InstallationViewModel(installer, lifetime.Token);
         var catalog = CreateCatalog(dataRoot);
-        var model = new MainWindowViewModel(store, new UnconfiguredPolicy(), lifetime.Token)
+        var arkeology = new ArkeologyProfile();
+        var accounts = PlayerAccounts.Create(showMicrosoft: false, clientId: null, local: new ArkeologySessions(arkeology));
+        var service = installer is null ? null : new DirectConnectionService(manager, installer, accounts, accounts, packSource);
+        var model = new MainWindowViewModel(store, accounts, lifetime.Token, service)
         {
+            Arkeology = arkeology,
             Installation = installation,
             Instances = instances,
             Catalog = catalog
         };
+        var connection = model.Connection;
         var window = new MainWindow { DataContext = model };
         var closing = false;
         window.Closing += async (_, args) =>
         {
-            if (!installation.IsBusy && !catalog.IsBusy) return;
+            if (!installation.IsBusy && !catalog.IsBusy && !connection.IsBusy) return;
             args.Cancel = true;
             if (closing) return;
             closing = true;
             window.IsEnabled = false;
             installation.Cancel();
             catalog.Cancel();
-            await Task.WhenAll(installation.Running, catalog.Running);
+            connection.Cancel();
+            await Task.WhenAll(installation.Running, catalog.Running, connection.Running);
             window.Close();
         };
+        window.Closed += (_, _) =>
+        {
+            arkeology.Select(null);
+            accounts.SignOut();
+        };
+        var loading = model.LoadAsync();
         window.Show();
-        await Task.WhenAll(model.LoadAsync(), instances.LoadAsync(), catalog.RefreshAsync());
+        await loading;
     }
 
     private CatalogViewModel CreateCatalog(string dataRoot)
@@ -63,10 +79,15 @@ public partial class App : Application
         var url = Environment.GetEnvironmentVariable("GCRAFT_CATALOG_URL");
         var key = Environment.GetEnvironmentVariable("GCRAFT_CATALOG_PUBLIC_KEY");
         if (string.IsNullOrWhiteSpace(url) && string.IsNullOrWhiteSpace(key))
-            return new CatalogViewModel(null, lifetime.Token);
+        {
+            url = RemoteServerCatalog.DefaultUrl;
+            key = RemoteServerCatalog.PublisherKey;
+        }
         try
         {
-            catalogSource = new RemoteServerCatalog(dataRoot, url ?? "", key ?? "");
+            if (key != RemoteServerCatalog.PublisherKey)
+                throw new InvalidDataException("Clave de editor no reconocida.");
+            catalogSource = new RemoteServerCatalog(dataRoot, url ?? "", key);
             return new CatalogViewModel(catalogSource, lifetime.Token);
         }
         catch (InvalidDataException)
@@ -75,18 +96,18 @@ public partial class App : Application
         }
     }
 
-    private InstallationViewModel CreateInstallation()
+    private Vanilla1211Installer? CreateInstaller()
     {
         try
         {
             var root = IntegrationDirectory.Find();
             source = new MojangFileSource(Path.Combine(root, "objects"));
-            return new InstallationViewModel(new Vanilla1211Installer(root, source), lifetime.Token);
+            return new Vanilla1211Installer(root, source);
         }
         catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or
             IOException or UnauthorizedAccessException)
         {
-            return new InstallationViewModel(null, lifetime.Token);
+            return null;
         }
     }
 
@@ -94,14 +115,9 @@ public partial class App : Application
     {
         lifetime.Cancel();
         source?.Dispose();
+        packSource.Dispose();
         catalogSource?.Dispose();
         lifetime.Dispose();
         base.OnExit(e);
-    }
-
-    // Aún no se ha definido una fuente de autorización para el entorno.
-    private sealed class UnconfiguredPolicy : ILocalProfilePolicy
-    {
-        public bool Allows(LocalProfileName name) => false;
     }
 }

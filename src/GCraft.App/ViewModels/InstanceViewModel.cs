@@ -29,7 +29,9 @@ public sealed class InstanceViewModel : INotifyPropertyChanged
     public ICommand CreateCommand => create;
     public ICommand SelectCommand => select;
     public IReadOnlyList<GameInstance> Items => state.Items;
+    public GameInstance? Active => CanEdit && error is null ? state.Active : null;
     public bool CanEdit => !busy && !lifetime.IsCancellationRequested;
+    public bool CanCreateDefault => CanEdit && error is null && state is { Items.Count: 0, Skipped: 0 };
     private bool Duplicate => Items.Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
 
     public string NewName
@@ -68,13 +70,17 @@ public sealed class InstanceViewModel : INotifyPropertyChanged
             if (name.Length > 0 && !GameInstance.IsValidName(name))
                 return "Usa hasta 48 letras, números, espacios interiores o guiones.";
             var text = state.Active is { } active
-                ? $"Activa: {active.Name} · Vanilla {active.MinecraftVersion}"
+                ? $"Activa: {active.Name} · Minecraft {active.MinecraftVersion}"
                 : "Crea una instancia o selecciona una existente.";
             return state.Skipped == 0 ? text : $"{text} · Instancias omitidas por errores: {state.Skipped}";
         }
     }
 
     public Task LoadAsync() => UpdateAsync(() => manager.LoadAsync(lifetime));
+
+    internal Task CreateDefaultAsync(string instanceName, CancellationToken token) => CanCreateDefault
+        ? UpdateAsync(() => manager.CreateAsync(instanceName, token), operation: token)
+        : Task.CompletedTask;
 
     public Task CreateAsync() => create.CanExecute(null)
         ? UpdateAsync(() => manager.CreateAsync(name, lifetime), clearName: true)
@@ -84,7 +90,8 @@ public sealed class InstanceViewModel : INotifyPropertyChanged
         ? UpdateAsync(() => manager.SelectAsync(item.Id, lifetime))
         : Task.CompletedTask;
 
-    private async Task UpdateAsync(Func<Task<InstanceState>> update, bool clearName = false)
+    private async Task UpdateAsync(Func<Task<InstanceState>> update, bool clearName = false,
+        CancellationToken operation = default)
     {
         if (!CanEdit) return;
         busy = true;
@@ -99,7 +106,7 @@ public sealed class InstanceViewModel : INotifyPropertyChanged
             Changed(nameof(Selected));
             Changed(nameof(NewName));
         }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested || operation.IsCancellationRequested) { }
         catch (InvalidOperationException)
         {
             error = "Nombre duplicado o instancia no disponible para esta versión.";

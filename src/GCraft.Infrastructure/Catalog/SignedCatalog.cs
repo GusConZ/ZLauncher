@@ -16,7 +16,7 @@ internal sealed class SignedCatalog
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        MaxDepth = 4
+        MaxDepth = 7
     };
 
     private readonly ECParameters publicKey;
@@ -49,7 +49,9 @@ internal sealed class SignedCatalog
                 throw new InvalidDataException("Firma de catálogo inválida.");
 
             var document = JsonSerializer.Deserialize<Document>(json, Json);
-            if (document?.Schema != 1) throw new InvalidDataException("Esquema de catálogo incompatible.");
+            if (document?.Schema is not (1 or 2) || document.Servers is null ||
+                (document.Schema == 2) != document.Servers.Any(s => s?.Pack is not null))
+                throw new InvalidDataException("Esquema de catálogo incompatible.");
             return new ServerCatalog(document.Servers);
         }
         catch (Exception ex) when (ex is JsonException or CryptographicException)

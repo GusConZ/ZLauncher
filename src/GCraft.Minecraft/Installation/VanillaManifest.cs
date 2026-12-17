@@ -6,6 +6,7 @@ namespace GCraft.Minecraft.Installation;
 // La firma cubre la lista final de rutas, URL, tamaños y SHA-256, no solo los índices.
 internal static class VanillaManifest
 {
+    internal const string VersionSha256 = "20a937ff4c1afa92917b78c88d97f9f4fd8ae1d5b73447b637bdf984a78e0c6b";
     internal const string VersionUrl =
         "https://piston-meta.mojang.com/v1/packages/d880a18e33c5cd5b89d659ea9534e2e401e65d42/1.21.1.json";
     internal const string AssetsUrl =
@@ -15,7 +16,7 @@ internal static class VanillaManifest
 
     internal static byte[] Build(byte[] version, byte[] assets, byte[] java, TextReader hashes)
     {
-        using var versionDoc = Parse(version, "20a937ff4c1afa92917b78c88d97f9f4fd8ae1d5b73447b637bdf984a78e0c6b");
+        using var versionDoc = Parse(version, VersionSha256);
         using var assetDoc = Parse(assets, "03f3493eaab7950f039b44205784091e79a616f8f31c1ea14d2ed526b5984f04");
         using var javaDoc = Parse(java, "35e132734be6c965cb43019e678bf634da142fdede8a1a6e06661c5171bcb7ea");
         var descriptor = versionDoc.RootElement;

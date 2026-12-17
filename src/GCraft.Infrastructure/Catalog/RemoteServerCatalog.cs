@@ -5,6 +5,8 @@ namespace GCraft.Infrastructure.Catalog;
 
 public sealed class RemoteServerCatalog : IServerCatalogSource, IDisposable
 {
+    public const string DefaultUrl = "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/catalog.json";
+    public const string PublisherKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZKNtRL9E0pfy75iJLIjs8eg4k8v3o2KroUBv/OCtC5PYEq0IJztoi/yCIPw2RHqeUPNHvsglT/aWvzeaftWsBw==";
     private readonly Uri url;
     private readonly SignedCatalog verifier;
     private readonly CatalogCache cache;

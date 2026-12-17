@@ -7,7 +7,7 @@
       "commandName": "Project",
       "environmentVariables": {
         "GCRAFT_CATALOG_URL": "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/catalog.json",
-        "GCRAFT_CATALOG_PUBLIC_KEY": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcD6GTOu6NZXdSBQutclMNslCfAcqUROfVTilXHrwbzJ6dhCZcUzvWvez+FowfQsZ0m4UR8lxFf/YMEEJ2b9Asw=="
+        "GCRAFT_CATALOG_PUBLIC_KEY": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZKNtRL9E0pfy75iJLIjs8eg4k8v3o2KroUBv/OCtC5PYEq0IJztoi/yCIPw2RHqeUPNHvsglT/aWvzeaftWsBw=="
       }
     }
   }

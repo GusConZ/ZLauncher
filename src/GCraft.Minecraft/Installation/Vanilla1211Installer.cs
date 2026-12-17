@@ -2,8 +2,24 @@ using GCraft.Core.Minecraft;
 
 namespace GCraft.Minecraft.Installation;
 
-public sealed class Vanilla1211Installer(string dataDirectory, IInstallationSource source) : IVanillaInstaller
+public sealed class Vanilla1211Installer(string dataDirectory, IInstallationSource source)
+    : IVanillaInstaller, IInstallationVerifier
 {
+    private sealed record Verified(MinecraftInstallation Installation, byte[] Manifest);
+    private volatile Verified? verified;
+
+    public Task VerifyAsync(MinecraftInstallation installation, IProgress<InstallationProgress> progress,
+        CancellationToken token) => Task.Run(async () =>
+    {
+        var snapshot = verified;
+        if (snapshot is null || snapshot.Installation != installation)
+            throw new InvalidDataException("Verifica primero esta instalación.");
+
+        var plan = InstallationManifest.Verify(snapshot.Manifest, Convert.FromBase64String(Signature),
+            Convert.FromBase64String(PublicKey), source);
+        await MinecraftInstaller.VerifyExistingAsync(plan, installation.Root, progress, token).ConfigureAwait(false);
+    }, token);
+
     // Firma local de prueba del inventario de Windows x64. La clave privada no se conserva.
     private const string PublicKey =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEF1m1ee5EuH/0wjRGx4oBBjoipvl6AMf7PxWDMMRB0Yq+QZsFs70LgsEXSa34p+yUkXrFftnlIR0wgeKKNUPN8A==";
@@ -17,6 +33,7 @@ public sealed class Vanilla1211Installer(string dataDirectory, IInstallationSour
     private async Task<MinecraftInstallation> PrepareAsync(IProgress<InstallationProgress> progress,
         CancellationToken token)
     {
+        verified = null;
         progress.Report(new InstallationProgress(0, 3, 0, 0));
         var version = await ReadMetadataAsync(VanillaManifest.VersionUrl, token).ConfigureAwait(false);
         progress.Report(new InstallationProgress(1, 3, 0, 0));
@@ -31,8 +48,10 @@ public sealed class Vanilla1211Installer(string dataDirectory, IInstallationSour
         var manifest = VanillaManifest.Build(version, assets, java, hashes);
         var installer = new MinecraftInstaller(dataDirectory, Convert.FromBase64String(PublicKey),
             source, new CmlLibVersionReader(), verifyExisting: true);
-        return await installer.InstallAsync(manifest, Convert.FromBase64String(Signature), progress, token)
+        var installation = await installer.InstallAsync(manifest, Convert.FromBase64String(Signature), progress, token)
             .ConfigureAwait(false);
+        verified = new Verified(installation, manifest);
+        return installation;
     }
 
     private async Task<byte[]> ReadMetadataAsync(string url, CancellationToken token)
