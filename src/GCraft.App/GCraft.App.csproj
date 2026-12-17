@@ -12,7 +12,9 @@
   <ItemGroup>
     <AssemblyMetadata Include="ZL.UpdatePublicKey" Value="$(LauncherUpdatePublicKey)"
                       Condition="'$(LauncherUpdatePublicKey)' != ''" />
-    <Resource Include="Assets/FondoZLDia.jpeg;Assets/FondoZLNoche.jpg;Assets/ZLauncher.ico" />
+    <AssemblyMetadata Include="ZL.UpdateRepository" Value="$(LauncherUpdateRepository)"
+                      Condition="'$(LauncherUpdateRepository)' != ''" />
+    <Resource Include="Assets/FondoZLDia.jpeg;Assets/FondoZLNoche.jpg;Assets/ZLauncher.ico;Assets/saliricon.png" />
     <ProjectReference Include="../GCraft.Core/GCraft.Core.csproj" />
     <ProjectReference Include="../GCraft.Infrastructure/GCraft.Infrastructure.csproj" />
     <ProjectReference Include="../GCraft.Minecraft/GCraft.Minecraft.csproj" />

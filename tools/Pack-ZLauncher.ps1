@@ -5,7 +5,10 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
     [Parameter(Mandatory)]
-    [Security.Cryptography.ECDsa]$SigningKey
+    [Security.Cryptography.ECDsa]$SigningKey,
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$')]
+    [string]$UpdateRepository,
+    [string]$OutputDirectory = 'artifacts/velopack'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,7 +17,7 @@ if ($SigningKey.ExportParameters($false).Curve.Oid.Value -ne '1.2.840.10045.3.1.
 }
 
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$output = Join-Path $root 'artifacts/velopack'
+$output = [IO.Path]::GetFullPath($OutputDirectory, $root)
 $publish = Join-Path $output "publish/$Version"
 $releases = Join-Path $output 'releases'
 $publicKey = [Convert]::ToBase64String($SigningKey.ExportSubjectPublicKeyInfo())
@@ -23,7 +26,9 @@ $project = Join-Path $root 'src/GCraft.App/GCraft.App.csproj'
 
 Push-Location -LiteralPath $root
 try {
-    dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path (Join-Path $output 'build') -o $publish "-p:Version=$Version" "-p:LauncherUpdatePublicKey=$publicKey"
+    $properties = @("-p:Version=$Version", "-p:LauncherUpdatePublicKey=$publicKey",
+        "-p:LauncherUpdateRepository=$UpdateRepository")
+    dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path (Join-Path $output 'build') -o $publish @properties
     if ($LASTEXITCODE) { throw 'Falló la publicación local de .NET.' }
 
     $options = @('--packId', 'ZLauncher', '--packTitle', 'ZL', '--packVersion', $Version, '--packDir', $publish,

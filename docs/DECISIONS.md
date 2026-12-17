@@ -1,5 +1,10 @@
 # Decisiones
 
+## Fase 13 · Compilación continua y borradores de Release
+
+- CI compila y prueba en Windows con .NET 10.0.403. El empaquetado de releases solo se inicia manualmente desde etiquetas estables sobre la rama predeterminada y usa un entorno de firma. Un trabajo separado obtiene los entregables y crea el borrador con permiso de escritura. La publicación del borrador es manual.
+- Las compilaciones de release fijan el repositorio de GitHub y la clave pública P-256 del editor. ZL accede al índice y al paquete por HTTPS, con redirecciones limitadas al repositorio de origen y a los dominios de archivos de GitHub. Se mantienen la firma del índice y el SHA-256 del paquete antes de aplicar. La fuente local de la Fase 12 sigue disponible en paquetes que se preparen sin repositorio fijado.
+
 ## Fase 12 · Instalador y fuente local de actualizaciones
 
 - Se fija Velopack y `vpk` 1.2.161. Velopack se usa en Infrastructure para el intercambio de versiones y el arranque WPF llama a sus hooks antes de crear la aplicación. Los paquetes de prueba son autocontenidos para Windows x64, con ID `ZLauncher` y canal `win-x64`.

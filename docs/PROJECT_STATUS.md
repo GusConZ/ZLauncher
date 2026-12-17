@@ -1,5 +1,15 @@
 # Estado
 
+## 2026-12-17 · Fase 13 · GitHub Actions y Releases
+
+La Fase 12 aprobada quedó en el commit local `e80718c`. La Fase 13 está en `codex/fase-13`, pendiente de aprobación. La Fase 14 sigue pendiente.
+
+- `ci.yml` compila y prueba Release en Windows con .NET SDK 10.0.403. `release.yml` se inicia manualmente desde una etiqueta estable en la rama predeterminada y separa el empaquetado y la firma del trabajo que crea un borrador. Los permisos de escritura se limitan a ese último trabajo.
+- El empaquetado fija el repositorio de GitHub y la clave pública del editor. ZL puede obtener las actualizaciones desde la última release publicada por HTTPS, con redirecciones limitadas a GitHub. Se verifican la firma del índice y el SHA-256 del paquete. La fuente local sigue disponible para paquetes de prueba.
+- Release compiló en `src/GCraft.App/bin/Release/net10.0-windows/ZLauncher.exe` con **0 errores y 0 advertencias**. Pasaron las **265 pruebas**, incluidas las descargas y redirecciones simuladas. `actionlint` 1.7.9 validó ambos workflows. El analizador de PowerShell validó los scripts de empaquetado y firma.
+- Se generó y se comprobó localmente un instalador, un portátil y un paquete `0.13.0` con índice firmado en `artifacts/phase13/package/releases/`. Se usaron una clave efímera y un repositorio ficticio. El instalador de prueba carece de firma Authenticode. El repositorio de trabajo no tiene remoto configurado. No se ejecutaron acciones alojadas ni se creó o publicó una release real. La configuración de producción figura en [.github/workflows/README.md](../.github/workflows/README.md).
+- Una instalación en una computadora nueva guarda los datos en `%LOCALAPPDATA%\.zlauncher` y pide un nombre de usuario si no encuentra un perfil local válido.
+
 ## 2026-12-17 · Fase 12 aprobada
 
 El usuario aprobó la integración de Velopack después de la prueba local de actualización de 0.12.0 a 0.12.1.

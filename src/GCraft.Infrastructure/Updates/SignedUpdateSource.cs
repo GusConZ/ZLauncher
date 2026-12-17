@@ -7,22 +7,31 @@ using Velopack.Sources;
 
 namespace GCraft.Infrastructure.Updates;
 
-internal sealed class SignedLocalUpdateSource : IUpdateSource
+internal sealed class SignedUpdateSource : IUpdateSource
 {
     internal const string AppId = "ZLauncher";
     internal const string Channel = "win-x64";
     private const int FeedLimit = 256 * 1024;
     private const long PackageLimit = 512 * 1024 * 1024;
-    private readonly string folder;
+    private readonly string? folder;
+    private readonly GitHubReleaseFiles? github;
     private readonly ECParameters publisher;
     private readonly CancellationToken token;
     private VelopackAsset[] verifiedAssets = [];
 
-    internal SignedLocalUpdateSource(string folder, string publicKey, CancellationToken token)
+    internal SignedUpdateSource(string folder, string publicKey, CancellationToken token)
+        : this(publicKey, token)
     {
         if (!Path.IsPathFullyQualified(folder) || folder.StartsWith(@"\\", StringComparison.Ordinal))
             throw new InvalidDataException("Se requiere una carpeta local absoluta de actualizaciones.");
         this.folder = Path.GetFullPath(folder);
+    }
+
+    internal SignedUpdateSource(GitHubReleaseFiles github, string publicKey, CancellationToken token)
+        : this(publicKey, token) => this.github = github;
+
+    private SignedUpdateSource(string publicKey, CancellationToken token)
+    {
         this.token = token;
         using var key = ECDsa.Create();
         var encoded = Convert.FromBase64String(publicKey);
@@ -40,8 +49,8 @@ internal sealed class SignedLocalUpdateSource : IUpdateSource
             throw new InvalidDataException("Canal de actualización no reconocido.");
 
         var name = "releases." + Channel + ".json";
-        var data = await ReadAsync(Path.Combine(folder, name), FeedLimit, token).ConfigureAwait(false);
-        var signature = await ReadAsync(Path.Combine(folder, name + ".sig"), 64, token).ConfigureAwait(false);
+        var data = await ReadFeedFileAsync(name, FeedLimit, token).ConfigureAwait(false);
+        var signature = await ReadFeedFileAsync(name + ".sig", 64, token).ConfigureAwait(false);
         using var key = ECDsa.Create(publisher);
         if (signature.Length != 64 || !key.VerifyData(data, signature, HashAlgorithmName.SHA256,
                 DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
@@ -66,9 +75,10 @@ internal sealed class SignedLocalUpdateSource : IUpdateSource
         if (!verifiedAssets.Contains(releaseEntry))
             throw new InvalidDataException("El paquete no está autorizado por el índice firmado.");
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, cancelToken);
-        var source = Path.Combine(folder, releaseEntry.FileName);
-        await using var input = OpenForRead(source);
-        if (input.Length != releaseEntry.Size) throw new InvalidDataException("Tamaño de paquete incorrecto.");
+        await using var artifact = await OpenAsync(releaseEntry.FileName, linked.Token).ConfigureAwait(false);
+        if (artifact.Length is long length && length != releaseEntry.Size)
+            throw new InvalidDataException("Tamaño de paquete incorrecto.");
+        var input = artifact.Content;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var created = false;
         try
@@ -122,13 +132,21 @@ internal sealed class SignedLocalUpdateSource : IUpdateSource
             throw new InvalidDataException("El paquete indicado en el índice no es válido.");
     }
 
-    private static async Task<byte[]> ReadAsync(string path, int limit, CancellationToken token)
+    private Task<UpdateArtifact> OpenAsync(string name, CancellationToken ct) => github is null
+        ? Task.FromResult(new UpdateArtifact(OpenForRead(Path.Combine(folder!, name))))
+        : github.OpenAsync(name, ct);
+
+    private async Task<byte[]> ReadFeedFileAsync(string name, int limit, CancellationToken ct)
     {
-        await using var input = OpenForRead(path);
-        if (input.Length <= 0 || input.Length > limit) throw new InvalidDataException("Tamaño de índice inválido.");
-        var buffer = new byte[(int)input.Length];
-        await input.ReadExactlyAsync(buffer, token).ConfigureAwait(false);
-        return buffer;
+        await using var artifact = await OpenAsync(name, ct).ConfigureAwait(false);
+        if (artifact.Length is <= 0 || artifact.Length > limit)
+            throw new InvalidDataException("Tamaño de índice inválido.");
+        var buffer = new byte[limit + 1];
+        int count = 0, read;
+        while (count <= limit &&
+               (read = await artifact.Content.ReadAsync(buffer.AsMemory(count), ct).ConfigureAwait(false)) != 0)
+            count += read;
+        return count > 0 && count <= limit ? buffer[..count] : throw new InvalidDataException("Tamaño de índice inválido.");
     }
 
     private static FileStream OpenForRead(string path)

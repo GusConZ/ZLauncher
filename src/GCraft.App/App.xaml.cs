@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -92,9 +93,11 @@ public partial class App : Application
 
     private async Task CheckLauncherUpdateAsync()
     {
-        var publicKey = typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .SingleOrDefault(attribute => attribute.Key == "ZL.UpdatePublicKey")?.Value;
-        var updater = VelopackLauncherUpdater.TryCreate(Environment.GetEnvironmentVariable("ZL_UPDATE_FEED"), publicKey);
+        var metadata = typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().ToArray();
+        var publicKey = metadata.SingleOrDefault(attribute => attribute.Key == "ZL.UpdatePublicKey")?.Value;
+        var repository = metadata.SingleOrDefault(attribute => attribute.Key == "ZL.UpdateRepository")?.Value;
+        var updater = VelopackLauncherUpdater.TryCreate(Environment.GetEnvironmentVariable("ZL_UPDATE_FEED"),
+            publicKey, repository);
         if (updater is null) return;
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
@@ -136,7 +139,7 @@ public partial class App : Application
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or
-            OperationCanceledException or CryptographicException or JsonException or FormatException or
+            OperationCanceledException or HttpRequestException or CryptographicException or JsonException or FormatException or
             ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or
             Velopack.Exceptions.AcquireLockFailedException or Velopack.Exceptions.ChecksumFailedException or
             Velopack.Exceptions.NotInstalledException)

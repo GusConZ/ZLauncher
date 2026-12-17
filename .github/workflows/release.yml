@@ -1,0 +1,92 @@
+name: Preparar Release de ZL
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zl-release-drafts
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref_type == 'tag'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    environment: release
+    steps:
+      - name: Obtener el código de la etiqueta
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verificar etiqueta y procedencia
+        shell: pwsh
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw 'Ejecuta el flujo desde una etiqueta estable vX.Y.Z.'
+          }
+          git merge-base --is-ancestor HEAD "refs/remotes/origin/$env:DEFAULT_BRANCH"
+          if ($LASTEXITCODE) { throw 'El commit etiquetado debe pertenecer a la rama predeterminada.' }
+      - name: Preparar .NET
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
+        with:
+          dotnet-version: '10.0.403'
+      - name: Compilar Release
+        run: dotnet build GCraft.Launcher.slnx -c Release
+      - name: Ejecutar pruebas
+        run: dotnet test --solution GCraft.Launcher.slnx -c Release --no-build --no-restore
+      - name: Restaurar empaquetador
+        run: dotnet tool restore
+      - name: Empaquetar y firmar el índice
+        shell: pwsh
+        env:
+          ZL_RELEASE_SIGNING_KEY: ${{ secrets.ZL_RELEASE_SIGNING_KEY }}
+          ZL_RELEASE_PUBLIC_KEY: ${{ vars.ZL_RELEASE_PUBLIC_KEY }}
+        run: ./tools/Prepare-ZLauncherRelease.ps1 -Tag $env:GITHUB_REF_NAME -Repository $env:GITHUB_REPOSITORY
+      - name: Guardar entregables firmados
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: zl-release
+          if-no-files-found: error
+          path: |
+            artifacts/velopack/releases/ZLauncher-win-x64-Setup.exe
+            artifacts/velopack/releases/ZLauncher-win-x64-Portable.zip
+            artifacts/velopack/releases/ZLauncher-*-win-x64-full.nupkg
+            artifacts/velopack/releases/releases.win-x64.json
+            artifacts/velopack/releases/releases.win-x64.json.sig
+
+  draft:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Obtener entregables
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: zl-release
+          path: out
+      - name: Crear borrador de GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $files = @(
+            'out/ZLauncher-win-x64-Setup.exe',
+            'out/ZLauncher-win-x64-Portable.zip',
+            "out/ZLauncher-$version-win-x64-full.nupkg",
+            'out/releases.win-x64.json',
+            'out/releases.win-x64.json.sig'
+          )
+          foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Falta $file" }
+          }
+          gh release create $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --draft --verify-tag --generate-notes --title "ZL $version"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

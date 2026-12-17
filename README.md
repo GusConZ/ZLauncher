@@ -108,6 +108,10 @@ try {
 
 El directorio `artifacts/velopack/releases/` incluye el instalador x64 de última versión, el paquete completo `.nupkg` y el índice firmado `releases.win-x64.json` con su archivo `.sig`. Los binarios incluyen el runtime de .NET. La firma del índice protege el SHA-256 de cada actualización. El instalador de prueba no lleva firma Authenticode.
 
-Para probar desde la primera versión, extrae su paquete portátil en una carpeta aparte. Define `ZL_UPDATE_FEED` con la ruta absoluta a `artifacts/velopack/releases/` y abre la copia portátil desde ese proceso. ZL comprueba la firma con la clave pública incluida al empaquetar, prepara la versión nueva y reinicia. **Omitir** deja abrir la versión instalada. Release desde `bin` es una compilación de desarrollo. La Fase 13 definirá el origen público y la publicación. Los datos de juego se mantienen en `%LOCALAPPDATA%\.zlauncher`.
+Para probar desde la primera versión, extrae su paquete portátil en una carpeta aparte. Define `ZL_UPDATE_FEED` con la ruta absoluta a `artifacts/velopack/releases/` y abre la copia portátil desde ese proceso. ZL comprueba la firma con la clave pública incluida al empaquetar, prepara la versión nueva y reinicia. **Omitir** deja abrir la versión instalada. Release desde `bin` es una compilación de desarrollo. Los datos de juego se mantienen en `%LOCALAPPDATA%\.zlauncher`.
+
+## GitHub Actions y Releases
+
+El workflow de publicación empaqueta una etiqueta `vX.Y.Z`, fija el repositorio de actualizaciones en esos binarios y crea un borrador en GitHub Releases. Después de publicar el borrador como última versión estable, las copias instaladas pueden buscar actualizaciones en ese repositorio. La configuración del entorno, la firma y la revisión del borrador se describen en la [guía de releases](.github/workflows/README.md).
 
 Consultar [AGENTS.md](AGENTS.md), el [estado del proyecto](docs/PROJECT_STATUS.md) y la [arquitectura](docs/ARCHITECTURE.md).

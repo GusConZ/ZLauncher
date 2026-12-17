@@ -1,0 +1,27 @@
+name: Compilar y probar ZL
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Preparar .NET
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
+        with:
+          dotnet-version: '10.0.403'
+      - name: Compilar Release
+        run: dotnet build GCraft.Launcher.slnx -c Release
+      - name: Ejecutar pruebas
+        run: dotnet test --solution GCraft.Launcher.slnx -c Release --no-build --no-restore

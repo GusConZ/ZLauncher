@@ -179,8 +179,15 @@
                     <StackPanel>
                         <TextBlock Text="{Binding PlayerName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                    Margin="2,0,0,7" />
-                        <Button Content="_Salir" Command="{Binding ChangeProfileCommand}" Padding="10,5"
-                                AutomationProperties.HelpText="Vuelve al formulario de usuario" />
+                        <Button Command="{Binding ChangeProfileCommand}" Padding="10,5"
+                                ToolTip="Salir" AutomationProperties.Name="Salir"
+                                AutomationProperties.HelpText="Vuelve al formulario de usuario">
+                            <Rectangle Width="20" Height="20" Fill="White">
+                                <Rectangle.OpacityMask>
+                                    <ImageBrush ImageSource="../Assets/saliricon.png" Stretch="Uniform" />
+                                </Rectangle.OpacityMask>
+                            </Rectangle>
+                        </Button>
                     </StackPanel>
                 </Border>
 
