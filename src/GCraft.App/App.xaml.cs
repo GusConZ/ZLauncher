@@ -1,5 +1,9 @@
 using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using GCraft.App.ViewModels;
 using GCraft.App.Views;
 using GCraft.Core.Profiles;
@@ -8,6 +12,7 @@ using GCraft.Infrastructure.Catalog;
 using GCraft.Infrastructure.Downloads;
 using GCraft.Infrastructure.Instances;
 using GCraft.Infrastructure.Profiles;
+using GCraft.Infrastructure.Updates;
 using GCraft.Minecraft.Installation;
 using GCraft.Minecraft.Instances;
 using GCraft.Minecraft.Launch;
@@ -24,6 +29,7 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        await CheckLauncherUpdateAsync();
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrEmpty(local))
         {
@@ -59,6 +65,7 @@ public partial class App : Application
         };
         var connection = model.Connection;
         var window = new MainWindow { DataContext = model };
+        MainWindow = window;
         var closing = false;
         window.Closing += async (_, args) =>
         {
@@ -81,6 +88,68 @@ public partial class App : Application
         var loading = model.LoadAsync();
         window.Show();
         await loading;
+    }
+
+    private async Task CheckLauncherUpdateAsync()
+    {
+        var publicKey = typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .SingleOrDefault(attribute => attribute.Key == "ZL.UpdatePublicKey")?.Value;
+        var updater = VelopackLauncherUpdater.TryCreate(Environment.GetEnvironmentVariable("ZL_UPDATE_FEED"), publicKey);
+        if (updater is null) return;
+
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        var label = new TextBlock { Text = "Buscando actualizaciones…", Margin = new Thickness(0, 0, 0, 10) };
+        var bar = new ProgressBar { IsIndeterminate = true, Height = 6, Maximum = 100 };
+        var skip = new Button { Content = "Omitir", HorizontalAlignment = HorizontalAlignment.Right,
+            Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 14, 0, 0) };
+        skip.Click += (_, _) => cancellation.Cancel();
+        var content = new StackPanel { Margin = new Thickness(18) };
+        content.Children.Add(label);
+        content.Children.Add(bar);
+        content.Children.Add(skip);
+        var window = new Window
+        {
+            Title = "Actualización de ZL", Width = 340, SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.NoResize,
+            Content = content
+        };
+        var completed = false;
+        window.Closing += (_, args) =>
+        {
+            if (completed) return;
+            args.Cancel = true;
+            cancellation.Cancel();
+        };
+        var previousShutdownMode = ShutdownMode;
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            window.Show();
+            var progress = new Progress<int>(value =>
+            {
+                if (completed) return;
+                bar.IsIndeterminate = false;
+                bar.Value = value;
+                label.Text = $"Preparando actualización… {value}%";
+            });
+            await Task.Run(() => updater.ApplyIfAvailableAsync(progress, cancellation.Token), cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or
+            OperationCanceledException or CryptographicException or JsonException or FormatException or
+            ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or
+            Velopack.Exceptions.AcquireLockFailedException or Velopack.Exceptions.ChecksumFailedException or
+            Velopack.Exceptions.NotInstalledException)
+        {
+            MessageBox.Show(window, "No se pudo verificar o preparar la actualización. Se abrirá la versión instalada.",
+                "ZL", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        finally
+        {
+            completed = true;
+            window.Close();
+            ShutdownMode = previousShutdownMode;
+        }
     }
 
     private CatalogViewModel CreateCatalog(string dataRoot)

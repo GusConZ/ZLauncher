@@ -1,5 +1,12 @@
 # Decisiones
 
+## Fase 12 · Instalador y fuente local de actualizaciones
+
+- Se fija Velopack y `vpk` 1.2.161. Velopack se usa en Infrastructure para el intercambio de versiones y el arranque WPF llama a sus hooks antes de crear la aplicación. Los paquetes de prueba son autocontenidos para Windows x64, con ID `ZLauncher` y canal `win-x64`.
+- Al arrancar una copia gestionada por Velopack con fuente local y clave pública configuradas, ZL consulta el índice antes de abrir el panel. El usuario puede omitir la comprobación. El chequeo tiene un límite de dos minutos. Un error conserva la versión instalada.
+- La clave pública P-256 se fija al compilar el paquete y es independiente de la del catálogo. Se verifica el índice y el SHA-256 de los paquetes completos, también si el archivo ya estaba preparado. Se desactiva la aplicación automática de paquetes pendientes al iniciar Velopack. Los deltas y los descensos de versión quedan fuera de este canal.
+- La fuente de prueba es una carpeta local elegida mediante `ZL_UPDATE_FEED`. Los instaladores de prueba no llevan firma Authenticode. El origen público, la aprobación de publicaciones y el proceso de firma de producción quedan para su configuración antes de distribuir.
+
 ## Fase 11 · Acceso desde Jugar y tema horario
 
 **Jugar** reúne la selección de instancia y la preparación del juego para el servidor autorizado. Se conserva la instancia activa. Si falta, se activa la instancia del servidor por nombre o la única compatible. Cuando no hay una elección clara, se crea una instancia nueva para el servidor. Se preservan las demás instancias y sus archivos. El ejecutable conserva el almacenamiento de integración dentro del repositorio y usa `%LOCALAPPDATA%\GCraft\Runtime` al ejecutarse fuera.

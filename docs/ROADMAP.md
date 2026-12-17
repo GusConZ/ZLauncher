@@ -16,7 +16,7 @@
 - [ ] Fase 09: Sincronización modpacks (inventario de mods de cliente adelantado a 07.3)
 - [ ] Fase 10: Descarga incremental y recuperación
 - [x] Fase 11: Interfaz personalizada
-- [ ] Fase 12: Velopack
+- [x] Fase 12: Velopack
 - [ ] Fase 13: GitHub Actions y Releases
 - [ ] Fase 14: Seguridad y optimización
 - [ ] Fase 15: Beta

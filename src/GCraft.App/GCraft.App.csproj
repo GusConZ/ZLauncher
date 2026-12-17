@@ -4,11 +4,14 @@
     <AssemblyName>ZLauncher</AssemblyName>
     <ApplicationIcon>Assets/ZLauncher.ico</ApplicationIcon>
     <RootNamespace>GCraft.App</RootNamespace>
+    <StartupObject>GCraft.App.Program</StartupObject>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="ZL.UpdatePublicKey" Value="$(LauncherUpdatePublicKey)"
+                      Condition="'$(LauncherUpdatePublicKey)' != ''" />
     <Resource Include="Assets/FondoZLDia.jpeg;Assets/FondoZLNoche.jpg;Assets/ZLauncher.ico" />
     <ProjectReference Include="../GCraft.Core/GCraft.Core.csproj" />
     <ProjectReference Include="../GCraft.Infrastructure/GCraft.Infrastructure.csproj" />

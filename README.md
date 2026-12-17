@@ -93,4 +93,21 @@ Después de editar el JSON en una copia local de GCraft.Catalog, usa PowerShell 
 
 Sube el JSON y su firma juntos únicamente cuando esté autorizada su publicación. Conserva `artifacts/catalog-signing/publisher.dpapi` fuera de Git y de cualquier distribución. Está cifrado para este usuario de Windows. Si se pierde, habrá que generar otro par con `-Initialize` y distribuir la nueva clave pública en el cliente.
 
+## Instalador y actualizaciones locales de la Fase 12
+
+`dotnet tool restore` restaura el empaquetador local `vpk` 1.2.161. Desde la raíz, PowerShell 7 puede preparar una versión de prueba con una clave efímera.
+
+```powershell
+$key = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+try {
+    ./tools/Pack-ZLauncher.ps1 -Version 0.12.0 -SigningKey $key
+    Copy-Item -LiteralPath artifacts/velopack/releases/ZLauncher-win-x64-Portable.zip -Destination artifacts/velopack/portable-0.12.0.zip
+    ./tools/Pack-ZLauncher.ps1 -Version 0.12.1 -SigningKey $key
+} finally { $key.Dispose() }
+```
+
+El directorio `artifacts/velopack/releases/` incluye el instalador x64 de última versión, el paquete completo `.nupkg` y el índice firmado `releases.win-x64.json` con su archivo `.sig`. Los binarios incluyen el runtime de .NET. La firma del índice protege el SHA-256 de cada actualización. El instalador de prueba no lleva firma Authenticode.
+
+Para probar desde la primera versión, extrae su paquete portátil en una carpeta aparte. Define `ZL_UPDATE_FEED` con la ruta absoluta a `artifacts/velopack/releases/` y abre la copia portátil desde ese proceso. ZL comprueba la firma con la clave pública incluida al empaquetar, prepara la versión nueva y reinicia. **Omitir** deja abrir la versión instalada. Release desde `bin` es una compilación de desarrollo. La Fase 13 definirá el origen público y la publicación. Los datos de juego se mantienen en `%LOCALAPPDATA%\.zlauncher`.
+
 Consultar [AGENTS.md](AGENTS.md), el [estado del proyecto](docs/PROJECT_STATUS.md) y la [arquitectura](docs/ARCHITECTURE.md).

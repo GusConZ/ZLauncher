@@ -1,0 +1,147 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using Velopack;
+using Velopack.Logging;
+using Velopack.Sources;
+
+namespace GCraft.Infrastructure.Updates;
+
+internal sealed class SignedLocalUpdateSource : IUpdateSource
+{
+    internal const string AppId = "ZLauncher";
+    internal const string Channel = "win-x64";
+    private const int FeedLimit = 256 * 1024;
+    private const long PackageLimit = 512 * 1024 * 1024;
+    private readonly string folder;
+    private readonly ECParameters publisher;
+    private readonly CancellationToken token;
+    private VelopackAsset[] verifiedAssets = [];
+
+    internal SignedLocalUpdateSource(string folder, string publicKey, CancellationToken token)
+    {
+        if (!Path.IsPathFullyQualified(folder) || folder.StartsWith(@"\\", StringComparison.Ordinal))
+            throw new InvalidDataException("Se requiere una carpeta local absoluta de actualizaciones.");
+        this.folder = Path.GetFullPath(folder);
+        this.token = token;
+        using var key = ECDsa.Create();
+        var encoded = Convert.FromBase64String(publicKey);
+        key.ImportSubjectPublicKeyInfo(encoded, out var read);
+        publisher = key.ExportParameters(false);
+        if (read != encoded.Length || publisher.Curve.Oid.Value != ECCurve.NamedCurves.nistP256.Oid.Value)
+            throw new InvalidDataException("Clave de actualización inválida.");
+    }
+
+    public async Task<VelopackAssetFeed> GetReleaseFeed(IVelopackLogger logger, string? appId, string channel,
+        Guid? stagingId = null, VelopackAsset? latestLocalRelease = null)
+    {
+        verifiedAssets = [];
+        if (appId != AppId || channel != Channel)
+            throw new InvalidDataException("Canal de actualización no reconocido.");
+
+        var name = "releases." + Channel + ".json";
+        var data = await ReadAsync(Path.Combine(folder, name), FeedLimit, token).ConfigureAwait(false);
+        var signature = await ReadAsync(Path.Combine(folder, name + ".sig"), 64, token).ConfigureAwait(false);
+        using var key = ECDsa.Create(publisher);
+        if (signature.Length != 64 || !key.VerifyData(data, signature, HashAlgorithmName.SHA256,
+                DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
+            throw new InvalidDataException("La firma de las actualizaciones no es válida.");
+
+        var feed = VelopackAssetFeed.FromJson(Encoding.UTF8.GetString(data));
+        if (feed?.Assets is not { Length: <= 64 } assets || assets.Any(asset => asset is null))
+            throw new InvalidDataException("Índice de actualizaciones inválido.");
+
+        // Solo se exponen paquetes completos con SHA-256 firmado en esta fase.
+        verifiedAssets = assets.Where(asset => asset.Type == VelopackAssetType.Full).ToArray();
+        foreach (var asset in verifiedAssets) Validate(asset);
+        if (verifiedAssets.Select(a => a.Version).Distinct().Count() != verifiedAssets.Length ||
+            verifiedAssets.Select(a => a.FileName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != verifiedAssets.Length)
+            throw new InvalidDataException("Versiones o archivos repetidos en el índice.");
+        return new VelopackAssetFeed { Assets = verifiedAssets };
+    }
+
+    public async Task DownloadReleaseEntry(IVelopackLogger logger, VelopackAsset releaseEntry,
+        string localFile, Action<int> progress, CancellationToken cancelToken = default)
+    {
+        if (!verifiedAssets.Contains(releaseEntry))
+            throw new InvalidDataException("El paquete no está autorizado por el índice firmado.");
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, cancelToken);
+        var source = Path.Combine(folder, releaseEntry.FileName);
+        await using var input = OpenForRead(source);
+        if (input.Length != releaseEntry.Size) throw new InvalidDataException("Tamaño de paquete incorrecto.");
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var created = false;
+        try
+        {
+            await using (var output = new FileStream(localFile, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                81920, FileOptions.Asynchronous))
+            {
+                created = true;
+                var buffer = new byte[81920];
+                long copied = 0;
+                int read;
+                while ((read = await input.ReadAsync(buffer, linked.Token).ConfigureAwait(false)) != 0)
+                {
+                    copied += read;
+                    if (copied > releaseEntry.Size) throw new InvalidDataException("El paquete excede el tamaño firmado.");
+                    hash.AppendData(buffer, 0, read);
+                    await output.WriteAsync(buffer.AsMemory(0, read), linked.Token).ConfigureAwait(false);
+                    progress((int)(100 * copied / releaseEntry.Size));
+                }
+                if (copied != releaseEntry.Size) throw new InvalidDataException("El paquete está incompleto.");
+            }
+            CheckDigest(hash.GetHashAndReset(), releaseEntry);
+            created = false;
+        }
+        finally
+        {
+            if (created) File.Delete(localFile);
+        }
+    }
+
+    internal static async Task VerifyStagedAsync(string directory, VelopackAsset asset, CancellationToken token)
+    {
+        Validate(asset);
+        await using var input = OpenForRead(Path.Combine(directory, asset.FileName));
+        if (input.Length != asset.Size) throw new InvalidDataException("Tamaño de paquete incorrecto.");
+        CheckDigest(await SHA256.HashDataAsync(input, token).ConfigureAwait(false), asset);
+    }
+
+    private static void CheckDigest(byte[] digest, VelopackAsset asset)
+    {
+        if (!CryptographicOperations.FixedTimeEquals(digest, Convert.FromHexString(asset.SHA256)))
+            throw new InvalidDataException("El paquete no coincide con el SHA-256 firmado.");
+    }
+
+    private static void Validate(VelopackAsset asset)
+    {
+        if (asset.PackageId != AppId || asset.Type != VelopackAssetType.Full || asset.Version is null ||
+            asset.Size is <= 0 or > PackageLimit || asset.SHA256 is not { Length: 64 } ||
+            !asset.SHA256.All(char.IsAsciiHexDigit) || asset.FileName is not { Length: <= 128 } ||
+            !Regex.IsMatch(asset.FileName, @"\AZLauncher-[A-Za-z0-9._-]+-full\.nupkg\z"))
+            throw new InvalidDataException("El paquete indicado en el índice no es válido.");
+    }
+
+    private static async Task<byte[]> ReadAsync(string path, int limit, CancellationToken token)
+    {
+        await using var input = OpenForRead(path);
+        if (input.Length <= 0 || input.Length > limit) throw new InvalidDataException("Tamaño de índice inválido.");
+        var buffer = new byte[(int)input.Length];
+        await input.ReadExactlyAsync(buffer, token).ConfigureAwait(false);
+        return buffer;
+    }
+
+    private static FileStream OpenForRead(string path)
+    {
+        for (var parent = Directory.GetParent(path); parent is not null; parent = parent.Parent)
+            RejectLink(parent.FullName);
+        RejectLink(path);
+        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous);
+    }
+
+    private static void RejectLink(string path)
+    {
+        if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+            throw new InvalidDataException("La actualización no admite enlaces.");
+    }
+}

@@ -1,5 +1,18 @@
 # Estado
 
+## 2026-12-17 · Fase 12 aprobada
+
+El usuario aprobó la integración de Velopack después de la prueba local de actualización de 0.12.0 a 0.12.1.
+
+## 2026-12-17 · Fase 12 · Velopack
+
+La Fase 11 aprobada quedó en el commit local `9157641`. La Fase 12 está en `codex/fase-12`, pendiente de aprobación. La Fase 13 sigue pendiente.
+
+- Se integraron Velopack y `vpk` **1.2.161** con .NET 10. El ejecutable de desarrollo se compiló en `src/GCraft.App/bin/Release/net10.0-windows/ZLauncher.exe`. Release terminó con **0 errores, 0 advertencias y 261 pruebas correctas**.
+- En el canal de prueba `win-x64` se generaron versiones autocontenidas `0.12.0` y `0.12.1` bajo `artifacts/velopack/`. La fuente es una carpeta local configurada con `ZL_UPDATE_FEED`. Se verifican la firma ECDSA P-256 del índice y el SHA-256 del paquete completo al preparar la copia y antes de aplicar. Las pruebas cubren firma alterada, ruta inválida y paquete manipulado.
+- Se verificó la ubicación real de una copia portátil de `0.12.0`, la preparación del paquete firmado y la solicitud de reinicio. El aplicador nativo de Velopack sustituyó la copia portátil por `0.12.1` sin reiniciarla. Un archivo de datos externo a la copia conservó su hash. La evidencia está en `artifacts/velopack/smoke/native-update.log`.
+- El instalador x64 en `artifacts/velopack/releases/ZLauncher-win-x64-Setup.exe` es un artefacto de prueba sin firma Authenticode. La clave privada de validación fue efímera. No se instaló ZL en el perfil de Windows, no se tocó la carpeta de datos real y no se publicó nada.
+
 ## 2026-12-17 · Fase 11 aprobada
 
 El usuario aprobó la interfaz de ZL y los ajustes de perfiles, instancias y preparación del modpack. La última verificación de la fase registró 257 pruebas correctas.
