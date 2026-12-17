@@ -78,7 +78,7 @@ public sealed class ModSynchronizerTests : IInstallationSource, IDisposable
 
     private ClientMod Config(params byte[] bytes)
     {
-        const string url = "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/configs/client.json";
+        const string url = "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/modpacks/arkeology/configs/client.json";
         files[url] = bytes;
         return new("client.json", url, bytes.Length, Convert.ToHexStringLower(SHA256.HashData(bytes)));
     }
@@ -92,7 +92,7 @@ public sealed class ModSynchronizerTests : IInstallationSource, IDisposable
             Configs = [Config(3)], ResourcePacks = [zip], ShaderPacks = [Mod("light.zip", 4)]
         };
         var sync = new ModSynchronizer(this);
-        Task Apply() => sync.SynchronizeAsync(root.FullName, pack, progress, Token);
+        Task Apply() => sync.SynchronizeAsync(root.FullName, pack, progress, Token, "arkeology");
         await Apply();
         var settings = Path.Combine(root.FullName, "config", "client.json");
         var resource = Path.Combine(root.FullName, "resourcepacks", zip.File);
@@ -116,7 +116,7 @@ public sealed class ModSynchronizerTests : IInstallationSource, IDisposable
         var path = Path.Combine(dir.FullName, "client.json");
         File.WriteAllText(path, "mine");
         await new ModSynchronizer(this).SynchronizeAsync(root.FullName,
-            new("fabric", "0.20.1", []) { Configs = [Config(5)] }, progress, Token);
+            new("fabric", "0.20.1", []) { Configs = [Config(5)] }, progress, Token, "arkeology");
         Assert.Equal("mine", File.ReadAllText(path));
         Assert.Equal(0, transfers);
     }
@@ -131,7 +131,7 @@ public sealed class ModSynchronizerTests : IInstallationSource, IDisposable
             Configs = [Config(3)], ShaderPacks = [Mod("blocked.zip", 4)]
         };
         await Assert.ThrowsAnyAsync<IOException>(() => new ModSynchronizer(this)
-            .SynchronizeAsync(root.FullName, pack, progress, Token));
+            .SynchronizeAsync(root.FullName, pack, progress, Token, "arkeology"));
         Assert.False(File.Exists(Path.Combine(root.FullName, "config", "client.json")));
         Assert.True(File.Exists(Path.Combine(Mods, "previous.jar")));
     }

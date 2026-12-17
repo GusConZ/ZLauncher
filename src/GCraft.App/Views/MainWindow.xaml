@@ -1,19 +1,37 @@
 <Window x:Class="GCraft.App.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="{Binding Title}" Width="634" Height="810" MinWidth="500" MinHeight="410"
-        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
-        Background="#F3F6F7" Foreground="#162D32" FontFamily="Segoe UI" FontSize="14"
-        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="{Binding Title}" Icon="../Assets/ZLauncher.ico" WindowStyle="None" Width="1000" Height="680" MinWidth="500" MinHeight="410"
+        Background="{DynamicResource Landscape}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="14"
+        WindowStartupLocation="CenterScreen" WindowState="Normal" UseLayoutRounding="True">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhen" />
+        <SolidColorBrush x:Key="Surface" Color="#232529" />
+        <SolidColorBrush x:Key="Outline" Color="#505258" />
+        <SolidColorBrush x:Key="Text" Color="#F4F4F5" />
+        <SolidColorBrush x:Key="MutedText" Color="#C9CBD0" />
+        <SolidColorBrush x:Key="StatusText" Color="#DBDCE0" />
+        <SolidColorBrush x:Key="ButtonSurface" Color="#34363B" />
+        <SolidColorBrush x:Key="InputSurface" Color="#2E3034" />
+        <SolidColorBrush x:Key="ErrorText" Color="#FFC4B7" />
+        <SolidColorBrush x:Key="ProgressTrack" Color="#41434A" />
+        <SolidColorBrush x:Key="ProgressFill" Color="#A6A8AE" />
+        <SolidColorBrush x:Key="CardSurface" Color="#292B30" />
+        <SolidColorBrush x:Key="CardHover" Color="#393B40" />
+        <SolidColorBrush x:Key="Caption" Color="#202226" />
         <Style TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Background" Value="White" />
-            <Setter Property="Foreground" Value="#163C40" />
-            <Setter Property="BorderBrush" Value="#C5D4D6" />
+            <Setter Property="Background" Value="{DynamicResource ButtonSurface}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
             <Setter Property="Padding" Value="18,8" />
+            <Setter Property="MinHeight" Value="36" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -23,8 +41,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="BorderBrush" Value="#128777" />
-                                <Setter Property="Opacity" Value="0.88" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource MutedText}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource Text}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter Property="Opacity" Value="0.72" />
@@ -37,179 +57,268 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{DynamicResource Accent}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+            <Setter Property="Padding" Value="24,11" />
+            <Setter Property="FontSize" Value="17" />
+        </Style>
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Width" Value="44" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource CardHover}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="Background" Value="{StaticResource Outline}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="Section" TargetType="Border">
-            <Setter Property="Background" Value="White" />
-            <Setter Property="BorderBrush" Value="#DBE4E6" />
+            <Setter Property="Background" Value="{DynamicResource Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="22,18" />
         </Style>
     </Window.Resources>
     <Grid Background="{Binding Background, RelativeSource={RelativeSource AncestorType=Window}}">
-        <ScrollViewer x:Name="Welcome" Visibility="{Binding ShowPrompt, Converter={StaticResource VisibleWhen}}"
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <DockPanel Background="{StaticResource Caption}" LastChildFill="False">
+            <Image Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}" Width="18" Height="18"
+                   Margin="12,0,7,0" />
+
+            <Button DockPanel.Dock="Right" Content="✕" Click="CloseWindow" AutomationProperties.Name="Cerrar"
+                    ToolTip="Cerrar" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#A52B37" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button DockPanel.Dock="Right" Click="ToggleMaximized" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+                        <Setter Property="Content" Value="□" />
+                        <Setter Property="ToolTip" Value="Maximizar" />
+                        <Setter Property="AutomationProperties.Name" Value="Maximizar" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                <Setter Property="Content" Value="❐" />
+                                <Setter Property="ToolTip" Value="Restaurar" />
+                                <Setter Property="AutomationProperties.Name" Value="Restaurar" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button DockPanel.Dock="Right" Content="−" Click="MinimizeWindow" Style="{StaticResource CaptionButton}"
+                    ToolTip="Minimizar" AutomationProperties.Name="Minimizar" shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+        </DockPanel>
+        <ScrollViewer Grid.Row="1" x:Name="Welcome" Visibility="{Binding ShowPrompt, Converter={StaticResource VisibleWhen}}"
                       VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Center">
             <StackPanel MaxWidth="432" Margin="22,20" VerticalAlignment="Center">
-                <DockPanel Margin="0,0,0,18">
-                    <Border DockPanel.Dock="Right" Background="#D9EDE8" CornerRadius="6" Padding="10,5"
-                            VerticalAlignment="Center">
-                        <TextBlock Text="Modo offline" FontWeight="SemiBold" Foreground="#125D52" />
-                    </Border>
-                    <TextBlock Text="{Binding Title}" FontSize="23" FontWeight="Bold" />
-                </DockPanel>
-                <Border Background="White" CornerRadius="12" BorderBrush="#DBE4E6" BorderThickness="1">
-                    <StackPanel>
-                        <Viewbox Stretch="Uniform" IsHitTestVisible="False">
-                            <Canvas Width="430" Height="112" RenderOptions.EdgeMode="Aliased">
-                                <Path Fill="#B9EAE3" Data="M0,112 V12 Q0,0 12,0 H418 Q430,0 430,12 V112 Z" />
-                                <Path Fill="#FFEDAA" Data="M304,18 h38 v38 h-38Z"/>
-                                <Path Fill="#EEFCF6" Data="M36,27 h24 v-7 h32 v7 h17 v6 h-73Z M190,37 h15 v-6 h25 v6 h15 v6 h-55Z"/>
-                                <Path Fill="#80CCBC" Data="M0,112V69H40V58H92V70H133V60H151V48H184V59H204V72H230V81H263V64H291V53H311V66H355V46H392V59H430V112Z"/>
-                                <Path Fill="#399B8B" Data="M0,112V64H24V51H52V65H83V77H113V85H158V73H185V66H222V76H261V87H307V75H336V64H380V59H430V112Z"/>
-                                <Path Fill="#116A60" Data="M0,112V80H55V89H116V97H172V105H254V98H299V89H351V78H398V68H430V112Z M95,92V73H79V54H86V46H110V54H117V73H102V92Z M362,82V55H345V36H352V27H379V36H386V55H370V82Z"/>
-                                <Path Fill="#0C4747" Data="M0,112V91H33V81H16V53H25V43H51V53H61V81H43V91H67V99H103V106H146V112Z M307,112V104H347V95H387V86H430V112Z"/>
-                            </Canvas>
-                        </Viewbox>
-                        <StackPanel Margin="30,24,30,28">
-                            <Label Content="_Nombre de jugador" Target="{Binding ElementName=PlayerName}"
-                                   Foreground="#162D32" FontWeight="SemiBold" FontSize="21" Padding="0,0,0,12" />
-                            <TextBox x:Name="PlayerName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                     IsEnabled="{Binding CanEdit}" FontSize="18" Padding="10,8" BorderBrush="#80AAA6"
-                                     AutomationProperties.Name="Nombre de jugador" AutomationProperties.HelpText="{Binding Text, ElementName=NameHint}" />
-                            <TextBlock x:Name="NameHint" Text="De 3 a 16 caracteres. Usa A–Z, a–z, números o guion bajo."
-                                       FontSize="13" Foreground="#456067" Margin="0,7,0,0" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Status}" Margin="0,5,0,0" TextWrapping="Wrap"
-                                       Foreground="#984120" AutomationProperties.LiveSetting="Polite" />
-                            <Button x:Name="ContinueButton" Content="Continuar" Command="{Binding SaveCommand}"
-                                    IsDefault="{Binding CanEdit}" FontSize="16" Padding="14,10" Margin="0,8,0,0"
-                                    Background="#086658" Foreground="White" BorderBrush="#086658" />
-                            <Button Content="Continuar sin guardar" Margin="0,10,0,0" Command="{Binding ContinueWithoutSavingCommand}"
-                                    Visibility="{Binding CanContinueWithoutSaving, Converter={StaticResource VisibleWhen}}" />
-                            <Button x:Name="OfficialButton" Content="Iniciar sesión con Microsoft" Margin="0,10,0,0"
-                                    Visibility="{Binding ShowMicrosoft, Converter={StaticResource VisibleWhen}}"
-                                    Command="{Binding MicrosoftCommand}" />
-                            <Button Content="Cancelar" Margin="0,10,0,0" Command="{Binding CancelSignInCommand}"
-                                    Visibility="{Binding IsSigningIn, Converter={StaticResource VisibleWhen}}" />
-                        </StackPanel>
+                <Border Style="{StaticResource Section}" Padding="0">
+                    <StackPanel Margin="30,26,30,28">
+
+                        <Label Content="_Usuario" Target="{Binding ElementName=PlayerName}"
+                               Foreground="{DynamicResource Text}" FontWeight="SemiBold" FontSize="21" Padding="0,0,0,12" />
+                        <TextBox x:Name="PlayerName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding CanEdit}" FontSize="18" Padding="10,8" Background="{DynamicResource InputSurface}" Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource Outline}"
+                                 AutomationProperties.Name="Usuario" />
+                        <TextBlock Text="{Binding Status}" Margin="0,5,0,0" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource ErrorText}" AutomationProperties.LiveSetting="Polite" />
+                        <Button x:Name="ContinueButton" Content="Continuar" Command="{Binding SaveCommand}"
+                                IsDefault="{Binding CanEdit}" Margin="0,12,0,0" Padding="24,11" />
+                        <Button Content="Continuar sin guardar" Margin="0,10,0,0" Command="{Binding ContinueWithoutSavingCommand}"
+                                Visibility="{Binding CanContinueWithoutSaving, Converter={StaticResource VisibleWhen}}" />
+                        <Button x:Name="OfficialButton" Content="Iniciar sesión con Microsoft" Margin="0,10,0,0"
+                                Visibility="{Binding ShowMicrosoft, Converter={StaticResource VisibleWhen}}"
+                                Command="{Binding MicrosoftCommand}" />
+                        <Button Content="Cancelar" Margin="0,10,0,0" Command="{Binding CancelSignInCommand}"
+                                Visibility="{Binding IsSigningIn, Converter={StaticResource VisibleWhen}}" />
                     </StackPanel>
-                </Border>
-                <TextBlock Text="Puedes cambiar tu nombre en cualquier momento." Foreground="#456067"
-                           FontSize="13" HorizontalAlignment="Center" Margin="0,14,0,0" TextWrapping="Wrap" />
-            </StackPanel>
-        </ScrollViewer>
-        <ScrollViewer x:Name="Home" Visibility="{Binding HasPlayer, Converter={StaticResource VisibleWhen}}"
-                      VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="28,22">
-                <DockPanel Margin="0,0,0,18">
-                    <Button DockPanel.Dock="Right" Content="Cambiar perfil" Command="{Binding ChangeProfileCommand}"
-                            VerticalAlignment="Center" Padding="12,6" />
-                    <StackPanel>
-                        <TextBlock Text="{Binding PlayerName}" FontWeight="Bold" FontSize="23" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Foreground="#125D52" FontSize="13"><Run Text="{Binding Mode, Mode=OneWay}"/> · Entorno de prueba</TextBlock>
-                    </StackPanel>
-                </DockPanel>
-                <Border Style="{StaticResource Section}" Margin="0,0,0,14" DataContext="{Binding Catalog}"
-                        Visibility="{Binding DataContext.ShowCatalog, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhen}}">
-                    <StackPanel>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Actualizar" Command="{Binding RefreshCommand}"
-                                    Padding="14,6" AutomationProperties.Name="Actualizar catálogo" />
-                            <Button DockPanel.Dock="Right" Content="Cancelar" Command="{Binding CancelCommand}"
-                                    Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}"
-                                    Padding="14,6" Margin="0,0,8,0" AutomationProperties.Name="Cancelar consulta" />
-                            <TextBlock Text="Servidores" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </DockPanel>
-                        <StackPanel Visibility="{Binding HasServers, Converter={StaticResource VisibleWhen}}">
-                            <ComboBox x:Name="CatalogServers" Margin="0,12,0,0" ItemsSource="{Binding Servers}"
-                                      SelectedItem="{Binding Selected, Mode=TwoWay}" DisplayMemberPath="Name"
-                                      Padding="8,5" AutomationProperties.Name="Servidor del catálogo" />
-                            <TextBlock Text="{Binding Details}" FontWeight="SemiBold" Foreground="#125D52"
-                                       Margin="0,8,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <TextBlock Text="{Binding Status}" Foreground="#456067" FontSize="13" Margin="0,8,0,0"
-                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                        <DockPanel Margin="0,12,0,0" DataContext="{Binding DataContext.Connection, RelativeSource={RelativeSource AncestorType=Window}}">
-                            <Button x:Name="PlayArkeology" DockPanel.Dock="Right" Content="Jugar"
-                                    Command="{Binding ConnectCommand}" Padding="30,10" FontSize="16" Margin="12,0,0,0"
-                                    Background="#086658" Foreground="White" BorderBrush="#086658" />
-                            <Button DockPanel.Dock="Right" Content="Cancelar" Command="{Binding CancelCommand}"
-                                    Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}" Padding="10,7" />
-                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"
-                                       AutomationProperties.LiveSetting="Polite" Foreground="#125D52" />
-                        </DockPanel>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Section}" DataContext="{Binding Installation}">
-                    <StackPanel>
-                        <TextBlock Text="Minecraft 1.21.1" FontSize="22" FontWeight="SemiBold" />
-                        <TextBlock Text="Instalación base   ·   Java 21   ·   Windows x64" Foreground="#456067" Margin="0,3,0,18" />
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Percent, StringFormat={}{0:N0}%}"
-                                       FontWeight="SemiBold" Margin="12,0,0,0" />
-                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                        </DockPanel>
-                        <ProgressBar Height="9" Margin="0,10,0,7" Maximum="100" Foreground="#087D6B"
-                                     Background="#E3ECEC" BorderThickness="0" IsIndeterminate="{Binding IsIndeterminate}"
-                                     Value="{Binding Percent, Mode=OneWay}" AutomationProperties.Name="Progreso de instalación" />
-                        <TextBlock Text="{Binding Details}" FontSize="13" Foreground="#456067" TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
-                            <Button Content="{Binding ButtonText}" Command="{Binding InstallCommand}"
-                                    IsEnabled="{Binding DataContext.Connection.CanManage, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    Background="#086658" Foreground="White" BorderBrush="#086658" />
-                            <Button Content="_Cancelar" Margin="10,0,0,0" Command="{Binding CancelCommand}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Section}" Margin="0,14,0,0" DataContext="{Binding Instances}"
-                        IsEnabled="{Binding DataContext.Connection.CanManage, RelativeSource={RelativeSource AncestorType=Window}}">
-                    <Expander>
-                        <Expander.Header>
-                            <TextBlock Text="Instancias locales" FontSize="17" FontWeight="SemiBold" Margin="4,0" />
-                        </Expander.Header>
-                        <StackPanel Margin="0,8,0,0">
-                            <TextBlock Text="Cada instancia conserva sus propios mundos, capturas y ajustes."
-                                       Foreground="#456067" FontSize="13" Margin="0,4,0,12" TextWrapping="Wrap" />
-                            <Grid IsEnabled="{Binding CanEdit}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid>
-                                    <TextBox x:Name="InstanceName" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
-                                             VerticalContentAlignment="Center" Padding="8,4" BorderBrush="#BCCFD1"
-                                             AutomationProperties.Name="Nombre de la nueva instancia" />
-                                    <TextBlock Text="Nombre de la nueva instancia" IsHitTestVisible="False"
-                                               Margin="11,0" VerticalAlignment="Center" Foreground="#526B72">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Text, ElementName=InstanceName}" Value="">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </Grid>
-                                <Button Grid.Column="1" Content="Crear y activar" Margin="10,0,0,0"
-                                        Command="{Binding CreateCommand}" />
-                                <ComboBox Grid.Row="1" Margin="0,9,0,0" ItemsSource="{Binding Items}"
-                                          SelectedItem="{Binding Selected, Mode=TwoWay}" DisplayMemberPath="Name"
-                                          AutomationProperties.Name="Instancias disponibles" Padding="8,4"
-                                          VerticalContentAlignment="Center" />
-                                <Button Grid.Row="1" Grid.Column="1" Content="Activar" Margin="10,9,0,0"
-                                        Command="{Binding SelectCommand}" />
-                            </Grid>
-                            <TextBlock Text="{Binding Status}" Margin="0,10,0,0" TextWrapping="Wrap"
-                                       AutomationProperties.LiveSetting="Polite" Foreground="#125D52" />
-                        </StackPanel>
-                    </Expander>
                 </Border>
             </StackPanel>
         </ScrollViewer>
+        <Grid Grid.Row="1" x:Name="Home" Visibility="{Binding HasPlayer, Converter={StaticResource VisibleWhen}}">
+            <Rectangle Fill="{DynamicResource LandscapeShade}" IsHitTestVisible="False" />
+            <Grid Margin="18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="250" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+
+                <Border Grid.Row="1" VerticalAlignment="Bottom" Style="{StaticResource Section}" Padding="10">
+                    <StackPanel>
+                        <TextBlock Text="{Binding PlayerName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   Margin="2,0,0,7" />
+                        <Button Content="_Salir" Command="{Binding ChangeProfileCommand}" Padding="10,5"
+                                AutomationProperties.HelpText="Vuelve al formulario de usuario" />
+                    </StackPanel>
+                </Border>
+
+                <Grid Grid.Column="2" Grid.RowSpan="2" VerticalAlignment="Bottom"
+                      Visibility="{Binding ShowCatalog, Converter={StaticResource VisibleWhen}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8" DataContext="{Binding Catalog}"
+                               IsEnabled="{Binding DataContext.Connection.CanManage, RelativeSource={RelativeSource AncestorType=Window}}">
+                        <Button DockPanel.Dock="Right" Content="Actualizar" Command="{Binding RefreshCommand}"
+                                Padding="8,5" AutomationProperties.Name="Actualizar catálogo">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Content="Cancelar" Command="{Binding CancelCommand}"
+                                Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}"
+                                Padding="8,5" AutomationProperties.Name="Cancelar consulta" />
+                        <Border Background="{DynamicResource CardSurface}" CornerRadius="6" Padding="10,6"
+                                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="Servidores" FontSize="16" FontWeight="SemiBold" />
+                        </Border>
+                    </DockPanel>
+
+                    <ListBox Grid.Row="1" x:Name="CatalogServers" ItemsSource="{Binding Catalog.Servers}"
+                             SelectedItem="{Binding Catalog.Selected, Mode=TwoWay}"
+                             IsEnabled="{Binding Connection.CanManage}"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="Servidores disponibles">
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ScrollViewer Focusable="False" CanContentScroll="True"
+                                              HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                                <Setter Property="Margin" Value="0,0,0,7" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Card" CornerRadius="8" Padding="12,8" Background="{DynamicResource CardSurface}"
+                                                    BorderThickness="1" BorderBrush="{DynamicResource Outline}">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Card" Property="Background" Value="{DynamicResource CardHover}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Text}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                        <TextBlock Text="{Binding MinecraftVersion}" Foreground="{DynamicResource MutedText}" FontSize="13" />
+                                        <TextBlock Foreground="{DynamicResource MutedText}" FontSize="13">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Pack.Loader}" Value="fabric">
+                                                            <Setter Property="Text" Value=" · Fabric" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Pack.Loader}" Value="forge">
+                                                            <Setter Property="Text" Value=" · Forge" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Grid.Row="2" Margin="0,3,0,0">
+                        <TextBlock Text="{Binding Catalog.Notice}" Foreground="{DynamicResource MutedText}"
+                                   FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        <Border Style="{StaticResource Section}" Padding="14" Margin="0,0,0,6" DataContext="{Binding Connection}"
+                                Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}">
+                            <StackPanel>
+                                <TextBlock Text="Preparando Minecraft" FontSize="17" FontWeight="SemiBold" />
+                                <ProgressBar Height="5" IsIndeterminate="True" Margin="0,10,0,9"
+                                             Foreground="{DynamicResource ProgressFill}" Background="{DynamicResource ProgressTrack}"
+                                             AutomationProperties.Name="Preparación de Minecraft" />
+                                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="13"
+                                           Foreground="{DynamicResource StatusText}" AutomationProperties.LiveSetting="Polite" />
+                                <Button Content="Cancelar" Command="{Binding CancelCommand}"
+                                        HorizontalAlignment="Right" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="PlayArkeology" Content="{Binding Connection.PlayLabel}"
+                                Command="{Binding Connection.ConnectCommand}" Margin="0,5,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Connection.IsGameRunning}" Value="True">
+                                            <Setter Property="Background" Value="#BB252F" />
+                                            <Setter Property="BorderBrush" Value="#DB5460" />
+                                            <Setter Property="Foreground" Value="White" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <TextBlock Text="{Binding Connection.Notice}" Foreground="{DynamicResource StatusText}"
+                                   FontSize="12" TextWrapping="Wrap" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>

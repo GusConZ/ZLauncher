@@ -1,6 +1,8 @@
-# GCraft Launcher
+# ZL
 
-Aplicación WPF en desarrollo para Windows. Al abrir GCraft aparece **Modo offline**. Escribe tu nombre y pulsa **Continuar** o Intro para abrir el panel. El launcher recuerda el último nombre local y pide confirmación en cada inicio.
+Aplicación WPF en desarrollo para Windows. La primera vez, escribe tu nombre de jugador y pulsa **Continuar** o Intro. ZL guarda el perfil local y abre directamente el panel en los siguientes inicios. Usa **Salir** para volver al formulario y elegir otro nombre.
+
+Los servidores aparecen a la derecha. Selecciona una tarjeta y pulsa **Jugar** para preparar la instancia, instalar o verificar Minecraft y Java, sincronizar el cargador y el paquete e iniciar Minecraft con el servidor seleccionado. Durante la preparación se muestra un panel con el estado y la opción de cancelar. El fondo y los colores siguen la hora local del equipo. El tema claro se usa de 06:00 a 17:59.
 
 Con el SDK de .NET 10 y acceso a NuGet para la primera restauración, ejecutar desde la raíz en PowerShell
 
@@ -9,11 +11,15 @@ dotnet build GCraft.Launcher.slnx -c Release
 dotnet test --solution GCraft.Launcher.slnx -c Release --no-build
 ```
 
+El ejecutable de Release es `src/GCraft.App/bin/Release/net10.0-windows/ZLauncher.exe`.
+
 ## Perfiles de la fase 07.2
 
-Ejecuta `dotnet run --project src/GCraft.App` desde la raíz. El nombre admite entre 3 y 16 letras ASCII, números o guiones bajos. **Cambiar perfil** vuelve al formulario. En `%LOCALAPPDATA%\GCraft\Config\local-profile.json` solo se guardan la versión del formato y el nombre. Si hay un problema de lectura o escritura, **Continuar sin guardar** permite usar el panel sin sobrescribir ese archivo.
+Ejecuta `dotnet run --project src/GCraft.App` desde la raíz. El nombre admite entre 3 y 16 letras ASCII, números o guiones bajos. En `%LOCALAPPDATA%\.zlauncher\Config\local-profile.json` solo se guardan la versión del formato y el nombre. Si hay un problema de lectura o escritura, **Continuar sin guardar** permite usar el panel sin sobrescribir ese archivo.
 
-Con el servidor encendido, confirma el nombre y pulsa **Jugar** en Arkeology. El catálogo firmado proporciona el destino de Arkeology, actualmente `Arkeology.aternos.me:34929`. La primera vez, si no hay instancias, GCraft crea y activa **Arkeology**. Si ya hay una activa, la conserva. Si hay varias sin selección, abre **Instancias locales** y activa la que quieras usar.
+Con el servidor encendido, selecciona Arkeology y pulsa **Jugar**. El catálogo firmado proporciona el destino de Arkeology, actualmente `Arkeology.aternos.me:34929`. ZL activa la instancia asociada al ID del servidor. Reutiliza la instancia antigua **Arkeology** si estaba sin asociar y es compatible. Si hace falta, crea una nueva para ese modpack y conserva las demás.
+
+Antes de abrir Minecraft, ZL guarda Arkeology en el `servers.dat` local de la instancia. Si ya está guardado con la misma dirección, conserva la entrada y la hace visible si estaba oculta. Los demás servidores se conservan. Si falla la conexión directa, puedes volver a **Multijugador** y reintentar desde la lista.
 
 La pantalla de nombre funciona sin red y Microsoft permanece oculto. **Jugar** requiere consultar el catálogo en línea. Prepara la instalación base de Minecraft 1.21.1 y Java 21, el cargador y los mods del cliente. La primera vez puede tardar varios minutos. La preparación es cancelable.
 
@@ -21,19 +27,19 @@ El perfil local es exclusivo de ese destino en GCraft. El nombre no acredita la 
 
 ## Instalación de prueba de la fase 04
 
-En Windows x64, abrir la aplicación desde el repositorio con `dotnet run --project src/GCraft.App`. El botón **Instalar** prepara Minecraft 1.21.1 Vanilla y Java 21 en `artifacts/integration-test/Runtime/`. La ventana muestra el progreso y permite cancelar. Si el destino ya existe, se verifican sus archivos sin reemplazarlos.
+En Windows x64, **Jugar** prepara también Minecraft 1.21.1 Vanilla y Java 21 en `%LOCALAPPDATA%\.zlauncher\Runtime`. Si el destino ya existe, se verifican sus archivos antes de reutilizarlos. El directorio `artifacts/integration-test/` queda para el comprobador de integración aparte.
 
 Para ejecutar la misma operación desde consola, usar `dotnet run --project tools/GCraft.InstallCheck -c Release`. Se necesita conexión HTTPS para consultar los índices de Mojang. Una instalación limpia requiere aproximadamente 1 GB de descargas. El comprobador se mantiene separado de las pruebas automatizadas para que estas funcionen sin red. Ninguna de las dos vías inicia el juego ni instala Java en el sistema.
 
 ## Instancias locales de la fase 05
 
-En **Instancias locales**, escribe un nombre y pulsa **Crear y activar**. Para cambiar de instancia, selecciónala en la lista y pulsa **Activar**. GCraft recuerda la última selección al abrirse de nuevo.
+ZL prepara y activa la instancia desde **Jugar** y recuerda la selección al abrirse de nuevo.
 
-Cada instancia de Vanilla 1.21.1 tiene su propio directorio `%LOCALAPPDATA%\GCraft\Instances\<id>\game`. La selección es local e independiente del perfil. Crear o activar una instancia no descarga ni ejecuta el juego.
+Cada instancia tiene su propio directorio `%LOCALAPPDATA%\.zlauncher\Instances\<id>\game`. La carpeta física usa un GUID y el enlace con el modpack usa el ID del servidor en el catálogo. Los mundos, las configuraciones y los mods quedan separados. Al abrir esta versión por primera vez, ZL renombra la carpeta de datos anterior `%LOCALAPPDATA%\GCraft` a `.zlauncher` si el destino aún no existe. Si ambas carpetas existen, ZL usa `.zlauncher` y conserva `GCraft` íntegra.
 
 ## Catálogo remoto de la fase 06
 
-La sección **Servidores** consulta automáticamente el catálogo público al confirmar el nombre. Permite actualizar, cancelar y seleccionar un servidor para consultar su dirección y versión. La selección se conserva durante las actualizaciones de la lista mientras exista el mismo identificador. No se consulta el estado de los servidores ni se inicia una conexión de juego.
+La sección **Servidores** consulta automáticamente el catálogo público al entrar al panel. Permite actualizar, cancelar y seleccionar un servidor para consultar su dirección y versión. La selección se conserva durante las actualizaciones de la lista mientras exista el mismo identificador. No se consulta el estado de los servidores ni se inicia una conexión de juego.
 
 ### Probar el catálogo público
 
@@ -43,7 +49,7 @@ Desde la raíz del proyecto, ejecuta el perfil opcional que consulta [GusConZ/GC
 dotnet run --project src/GCraft.App -c Release --launch-profile CatalogoPrueba
 ```
 
-En **Servidores** deben aparecer **Arkeology**, **Exploración Norte** y **Construcción Sur**. Selecciona el último y pulsa **Actualizar**. Comprueba que se mantiene la selección con `sur.example.org:25566` y Minecraft 1.21.1. Los dos servidores de example.org son ficticios. No hace falta instalar el juego. Si GitHub aún sirve una versión anterior, espera unos minutos y actualiza de nuevo.
+En **Servidores** debe aparecer **Arkeology** con Minecraft 1.21.1 y Fabric. Pulsa **Actualizar** para comprobar que se mantiene seleccionado. ZL oculta los destinos de ejemplo del catálogo. Si GitHub aún sirve una versión anterior, espera unos minutos y actualiza de nuevo.
 
 El [perfil de prueba](src/GCraft.App/Properties/launchSettings.json) y el ejecutable predeterminado usan la misma clave pública del editor. Se conserva el [ejemplo de esquema 1](docs/catalog.example.json) para catálogos de consulta. El esquema 2 añade el paquete de cliente a las entradas jugables.
 
@@ -67,9 +73,15 @@ Antes de iniciar el cliente se vuelven a comprobar la instalación local, la ins
 
 El [catálogo de Arkeology](https://github.com/GusConZ/GCraft.Catalog/blob/main/catalog.json) selecciona **Fabric 0.20.1** y **Fabric API 0.116.19+1.21.1**. Para un servidor Forge, el editor debe indicar `"loader": "forge"`, `"version": "52.1.20"` y proporcionar su propia lista de mods Forge. Solo se carga una plataforma por ejecución. El cliente no cambia el software ni los mods del servidor de Aternos.
 
-Los inventarios de bibliotecas de ambos cargadores están integrados en GCraft. Las instalaciones se preparan bajo `artifacts/integration-test/Runtime/<inventario>/gcraft-loaders/`. Cada instancia usa `game/gcraft/fabric/` o `game/gcraft/forge/` como directorio de juego. Sus ajustes, mundos y capturas están separados de Vanilla y del otro cargador. El botón **Instalar** solo prepara la base. **Jugar** sincroniza también el paquete.
+Los inventarios de bibliotecas de ambos cargadores están integrados en ZL. Los cargadores se preparan bajo `%LOCALAPPDATA%\.zlauncher\Runtime\<inventario>\gcraft-loaders\`. Cada instancia usa `game/gcraft/fabric/` o `game/gcraft/forge/` como directorio de juego. Sus ajustes, mundos y capturas quedan separados del otro cargador y de otros modpacks. **Jugar** sincroniza el paquete.
 
 El manifiesto `pack.mods` incluye archivos JAR de cliente con nombre, URL HTTPS directa de Modrinth, tamaño y SHA-256. GCraft descarga solo los archivos ausentes o modificados. Si cambia el conjunto, conserva el directorio anterior en `.gcraft-backup-<id>` junto a `mods`. Los archivos añadidos a mano se conservan en ese respaldo y quedan fuera del paquete activo. El editor debe comprobar la compatibilidad, las dependencias y los permisos de cada mod.
+
+### Configuraciones por modpack
+
+En `GusConZ/GCraft.Catalog`, guarda las configuraciones en `modpacks/<id-del-servidor>/configs/`. El nombre de la carpeta debe coincidir con el `id` de la entrada del catálogo. Arkeology usa `modpacks/arkeology/configs/`. Incluye cada archivo en `pack.configs` con los campos `file`, `url`, `size` en bytes y `sha256`. Por ejemplo, para `client.toml` de Arkeology, la URL sigue el patrón `https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/modpacks/arkeology/configs/client.toml`. Puedes usar el SHA del commit en lugar de `main` para fijar el contenido exacto.
+
+El cliente guarda estas configuraciones en `config/` dentro de la instancia. La ruta anterior `configs/` en la raíz sigue admitida para catálogos existentes. **Jugar** vuelve a consultar y verificar el catálogo antes de sincronizar el paquete. Si el servidor seleccionado desaparece o solo se puede consultar la caché, ZL avisa y detiene el inicio.
 
 ### Actualizar la firma
 

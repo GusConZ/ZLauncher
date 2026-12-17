@@ -19,7 +19,7 @@ public sealed class DirectConnectionService(
 {
     private int starting;
 
-    public async Task StartAsync(DirectConnection request, IProgress<InstallationProgress> progress,
+    public async Task<IRunningGame> StartAsync(DirectConnection request, IProgress<InstallationProgress> progress,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -44,28 +44,54 @@ public sealed class DirectConnectionService(
             if (server.Pack is { } pack)
             {
                 if (packSource is null) throw new InvalidOperationException("Falta el origen del modpack.");
-                runtime = await Task.Run(() => new PackInstaller(packSource).PrepareAsync(location, pack, progress, token), token)
+                runtime = await Task.Run(() => new PackInstaller(packSource).PrepareAsync(location, pack, server.Id, progress, token), token)
                     .ConfigureAwait(false);
                 if (await instances.ResolveActiveAsync(installation, token).ConfigureAwait(false) != location)
                     throw new InvalidOperationException("Cambió la instancia activa.");
             }
-            await Task.Run(() =>
+            return await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();
                 var session = sessions.GetAuthorizedSession(profile, server);
                 if (session is null || session.Username != profile.Name.Value || !session.CheckIsValid())
                     throw new InvalidOperationException("Falta una sesión autorizada.");
 
-                using var process = QuickPlayProcess.Build(location, server, session, runtime);
-                token.ThrowIfCancellationRequested();
-                if (!policy.Allows(profile.Name))
-                    throw new InvalidOperationException("El perfil ya no está autorizado.");
-                if (!process.Start()) throw new InvalidOperationException("No se pudo iniciar Minecraft.");
+                var process = QuickPlayProcess.Build(location, server, session, runtime);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!policy.Allows(profile.Name))
+                        throw new InvalidOperationException("El perfil ya no está autorizado.");
+                    if (server.Id == ArkeologyProfile.ServerId)
+                        MultiplayerServerList.EnsureSaved(runtime?.GameDirectory ?? location.GameDirectory, server, token);
+                    token.ThrowIfCancellationRequested();
+                    if (!process.Start()) throw new InvalidOperationException("No se pudo iniciar Minecraft.");
+                    return new RunningGame(process);
+                }
+                catch
+                {
+                    process.Dispose();
+                    throw;
+                }
             }, token).ConfigureAwait(false);
         }
         finally
         {
             Volatile.Write(ref starting, 0);
         }
+    }
+
+    private sealed class RunningGame(System.Diagnostics.Process process) : IRunningGame
+    {
+        public Task WaitForExitAsync(CancellationToken token) => process.WaitForExitAsync(token);
+
+        public bool RequestClose()
+        {
+            if (process.HasExited) return true;
+            process.Refresh();
+            return process.CloseMainWindow();
+        }
+
+        public void Dispose() => process.Dispose();
     }
 }

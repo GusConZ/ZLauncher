@@ -19,6 +19,8 @@ public sealed class ConnectionViewModelTests : IServerCatalogSource, IVanillaIns
     private bool allow = true;
     private bool block;
     private bool fail;
+    private bool removeSelected;
+    private FakeRunningGame game = new();
     private readonly List<DirectConnection> calls = [];
 
     public ConnectionViewModelTests()
@@ -36,9 +38,8 @@ public sealed class ConnectionViewModelTests : IServerCatalogSource, IVanillaIns
     private async Task PrepareAsync()
     {
         await main.LoadAsync();
-        Assert.Null(main.CurrentProfile);
-        Assert.Empty(main.Catalog!.Servers);
-        await main.SaveAsync();
+        Assert.Equal("Prueba", main.CurrentProfile?.Name.Value);
+        Assert.Equal(server, main.Catalog!.Selected);
         main.Instances!.NewName = "Prueba";
         await main.Instances.CreateAsync();
         await main.Installation!.InstallAsync();
@@ -61,7 +62,7 @@ public sealed class ConnectionViewModelTests : IServerCatalogSource, IVanillaIns
         Assert.Equal(main.Instances!.Active, request.Instance);
         Assert.Equal(main.Installation!.Verified, request.Installation);
         Assert.Equal(25566, request.Server?.Port);
-        Assert.Contains("iniciado", connection.Status);
+        Assert.Null(connection.Notice);
         main.ChangeProfileCommand.Execute(null);
         main.Name = "Otro";
         Assert.False(connection.ConnectCommand.CanExecute(null));
@@ -74,10 +75,22 @@ public sealed class ConnectionViewModelTests : IServerCatalogSource, IVanillaIns
         fail = true;
         await main.Catalog!.RefreshAsync();
         Assert.Equal(server, main.Catalog.Selected);
-        Assert.False(connection.ConnectCommand.CanExecute(null));
+        Assert.True(connection.ConnectCommand.CanExecute(null));
         Assert.Contains("Actualiza", connection.Status);
         await connection.ConnectAsync();
         Assert.Empty(calls);
+        Assert.Contains("No se pudo verificar", connection.Status);
+    }
+
+    [Fact]
+    public async Task PlayDoesNotLaunchTheFallbackWhenTheSelectedServerDisappears()
+    {
+        await PrepareAsync();
+        removeSelected = true;
+        await connection.ConnectAsync();
+        Assert.Equal("sur", main.Catalog!.Selected?.Id);
+        Assert.Empty(calls);
+        Assert.Contains("ya no está disponible", connection.Status);
     }
 
     [Fact]
@@ -99,6 +112,8 @@ public sealed class ConnectionViewModelTests : IServerCatalogSource, IVanillaIns
         block = true;
         connection.ConnectCommand.Execute(null);
         Assert.True(connection.IsBusy);
+        Assert.Equal("En ejecución", connection.PlayLabel);
+        Assert.False(connection.ConnectCommand.CanExecute(null));
         await connection.ConnectAsync();
         Assert.Single(calls);
         if (changeSelection) main.Catalog!.Selected = main.Catalog.Servers[1];
@@ -127,6 +142,33 @@ public sealed class ConnectionViewModelTests : IServerCatalogSource, IVanillaIns
     }
 
     [Fact]
+    public async Task RunningGameCanBeStoppedAndReturnsToPlayAfterExit()
+    {
+        await PrepareAsync();
+        game = new FakeRunningGame(alreadyExited: false);
+
+        await connection.ConnectAsync();
+
+        Assert.True(connection.IsGameRunning);
+        Assert.Equal("Detener", connection.PlayLabel);
+        Assert.Null(connection.Notice);
+        await connection.ConnectAsync();
+        Assert.Single(calls);
+
+        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(connection.IsGameRunning) && !connection.IsGameRunning)
+                exited.TrySetResult();
+        };
+        connection.ConnectCommand.Execute(null);
+        await exited.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(1, game.CloseRequests);
+        Assert.Equal("_Jugar", connection.PlayLabel);
+        Assert.Null(connection.Notice);
+    }
+
+    [Fact]
     public async Task FailureDoesNotExposeProcessDetails()
     {
         await PrepareAsync();
@@ -146,18 +188,20 @@ public sealed class ConnectionViewModelTests : IServerCatalogSource, IVanillaIns
 
     public Task<CatalogResult> LoadAsync(IProgress<CatalogStage> progress, CancellationToken token) =>
         fail ? throw new InvalidDataException() : Task.FromResult(new CatalogResult(new ServerCatalog(
+            removeSelected ? [server with { Id = "sur", Name = "Sur", Port = 25566 }] :
             [server, server with { Id = "sur", Name = "Sur", Port = 25566 }]), CatalogOrigin.Remote));
 
     public Task<MinecraftInstallation> InstallAsync(IProgress<InstallationProgress> progress, CancellationToken token) =>
         fail ? throw new InvalidDataException() :
         Task.FromResult(new MinecraftInstallation(new("1.21.1", "release", 21), root, "javaw.exe"));
 
-    async Task IDirectConnectionService.StartAsync(DirectConnection request, IProgress<InstallationProgress> progress,
+    async Task<IRunningGame> IDirectConnectionService.StartAsync(DirectConnection request, IProgress<InstallationProgress> progress,
         CancellationToken token)
     {
         calls.Add(request);
         if (fail) throw new InvalidOperationException("interno");
         if (block) await Task.Delay(Timeout.Infinite, token);
+        return game;
     }
 
     public void Dispose()

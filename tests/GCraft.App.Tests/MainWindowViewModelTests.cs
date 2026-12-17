@@ -38,11 +38,17 @@ public sealed class MainWindowViewModelTests
         await reopened.LoadAsync();
         Assert.Equal("Player_1", reopened.Name);
         Assert.Null(reopened.CurrentProfile);
-        Assert.True(reopened.ShowPrompt);
-        Assert.True(reopened.SaveCommand.CanExecute(null));
-        await reopened.SaveAsync();
+        Assert.False(reopened.ShowPrompt);
+        Assert.False(reopened.SaveCommand.CanExecute(null));
         Assert.Equal("Player_1", reopened.PlayerName);
         Assert.Null(reopened.CurrentProfile);
+        Assert.True(reopened.ChangeProfileCommand.CanExecute(null));
+        reopened.ChangeProfileCommand.Execute(null);
+        Assert.True(reopened.ShowPrompt);
+        Assert.Equal("Player_1", reopened.Name);
+        reopened.Name = "Player_2";
+        await reopened.SaveAsync();
+        Assert.Equal("Player_2", store.Saved?.Value);
     }
 
     [Fact]

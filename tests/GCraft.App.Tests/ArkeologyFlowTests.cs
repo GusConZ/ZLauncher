@@ -1,6 +1,7 @@
 using System.IO;
 using GCraft.App.ViewModels;
 using GCraft.Core.Catalog;
+using GCraft.Core.Instances;
 using GCraft.Core.Minecraft;
 using GCraft.Core.Profiles;
 using GCraft.Infrastructure.Instances;
@@ -54,6 +55,53 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
     }
 
     [Fact]
+    public async Task SavedProfileOpensPanelAndPreparesPlayWithoutDownloading()
+    {
+        var store = new JsonLocalProfileStore(root);
+        Assert.True(LocalProfileName.TryCreate("Guardado", out var name));
+        await store.SaveAsync(name, Token);
+
+        await main.LoadAsync();
+
+        Assert.False(main.ShowPrompt);
+        Assert.Equal("Guardado", main.CurrentProfile?.Name.Value);
+        Assert.Equal(server, main.Catalog?.Selected);
+        Assert.True(main.Connection.ConnectCommand.CanExecute(null));
+        Assert.Equal(0, installs);
+        Assert.Empty(calls);
+    }
+
+    [Fact]
+    public async Task PlayUsesTheUpdatedModpackForTheSelectedServer()
+    {
+        await EnterAsync();
+        var mod = new ClientMod("extra.jar", "https://cdn.modrinth.com/data/Ab/versions/Cd/extra.jar", 42,
+            new string('a', 64));
+        server = server with { Pack = server.Pack! with { Mods = [mod] } };
+        await main.Connection.ConnectAsync();
+        Assert.Equal(mod, Assert.Single(Assert.Single(calls).Server!.Pack!.Mods));
+    }
+
+    [Fact]
+    public async Task PlayReusesNamedInstanceWhenNoneIsActive()
+    {
+        var store = new JsonInstanceStore(root);
+        var arkeology = new GameInstance(Guid.NewGuid(), "Arkeology", "1.21.1");
+        await store.CreateAsync(arkeology, Token);
+        var savedWorld = Path.Combine(store.GetGameDirectory(arkeology.Id), "saves", "my-world");
+        File.WriteAllText(savedWorld, "existing data");
+        await store.CreateAsync(new GameInstance(Guid.NewGuid(), "Otro mundo", "1.21.1"), Token);
+        await EnterAsync();
+        Assert.Null(main.Instances!.Active);
+
+        await main.Connection.ConnectAsync();
+
+        Assert.Equal(arkeology with { ServerId = "arkeology" }, Assert.Single(calls).Instance);
+        Assert.Equal("existing data", File.ReadAllText(savedWorld));
+        Assert.Equal(2, main.Instances.Items.Count);
+    }
+
+    [Fact]
     public async Task FirstPlayPreparesOneInstanceAndOnlyUsesArkeology()
     {
         await EnterAsync();
@@ -101,7 +149,7 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
     }
 
     [Fact]
-    public async Task KeepsExistingInstanceAndBlocksLaunchOnFailedInstall()
+    public async Task KeepsAnUnrelatedInstanceSeparateAndBlocksLaunchOnFailedInstall()
     {
         await EnterAsync();
         main.Instances!.NewName = "Existente";
@@ -113,8 +161,11 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
         Assert.Contains("verificación", main.Connection.Status);
         fail = false;
         await main.Connection.ConnectAsync();
-        Assert.Equal(existing, Assert.Single(calls).Instance);
-        Assert.Single(main.Instances.Items);
+        var selected = Assert.Single(calls).Instance;
+        Assert.Equal("arkeology", selected?.ServerId);
+        Assert.NotEqual(existing?.Id, selected?.Id);
+        Assert.Contains(existing!, main.Instances.Items);
+        Assert.Equal(2, main.Instances.Items.Count);
     }
 
     [Theory]
@@ -146,11 +197,11 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
         return new MinecraftInstallation(new("1.21.1", "release", 21), root, "javaw.exe");
     }
 
-    Task IDirectConnectionService.StartAsync(DirectConnection request, IProgress<InstallationProgress> progress, CancellationToken token)
+    Task<IRunningGame> IDirectConnectionService.StartAsync(DirectConnection request, IProgress<InstallationProgress> progress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         calls.Add(request);
-        return Task.CompletedTask;
+        return Task.FromResult<IRunningGame>(new FakeRunningGame());
     }
 
     public void Dispose()

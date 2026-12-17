@@ -6,9 +6,9 @@ namespace GCraft.Minecraft.Modpacks;
 internal sealed class ModSynchronizer(IInstallationSource source)
 {
     internal async Task SynchronizeAsync(string game, ClientPack pack,
-        IProgress<InstallationProgress> progress, CancellationToken token)
+        IProgress<InstallationProgress> progress, CancellationToken token, string? serverId = null)
     {
-        pack.Validate("1.21.1");
+        pack.Validate("1.21.1", serverId);
         PackFiles.Check(game);
         var active = Path.Combine(game, "mods");
         var previous = Path.Combine(game, ".gcraft-previous");

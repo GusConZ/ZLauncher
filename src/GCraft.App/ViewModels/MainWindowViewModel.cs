@@ -19,6 +19,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private string name = "";
     private string? error;
     private string? progress;
+    private bool loadingProfile;
     private bool storageFailed;
     private bool initialized;
 
@@ -37,7 +38,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
-    public string Title => "GCraft Launcher";
+    public string Title => "ZL";
     public InstallationViewModel? Installation { get; init; }
     public InstanceViewModel? Instances { get; init; }
     public CatalogViewModel? Catalog { get; init; }
@@ -54,7 +55,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public bool ShowMicrosoft => Microsoft is not null;
     public bool IsSigningIn => signIn is not null;
     public bool HasPlayer => player is not null;
-    public bool ShowPrompt => !HasPlayer;
+    public bool ShowPrompt => !HasPlayer && !loadingProfile;
     public bool CanEdit => ShowPrompt && progress is null && !lifetime.IsCancellationRequested;
     public bool CanContinueWithoutSaving => storageFailed && ShowPrompt;
     public string PlayerName => player?.Value ?? "";
@@ -88,6 +89,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     private async Task UpdateAsync(LocalProfileName? candidate)
     {
+        loadingProfile = candidate is null;
         progress = "Preparando el perfil…";
         error = null;
         Refresh();
@@ -114,9 +116,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         {
             error = "No se pudo acceder al perfil. Revisa los permisos de la carpeta de configuración.";
         }
+        loadingProfile = false;
         progress = null;
         storageFailed = error is not null;
-        if (candidate is not null && !storageFailed) await EnterAsync(candidate, false);
+        if (!storageFailed && !lifetime.IsCancellationRequested && (candidate ?? saved) is { } selected)
+            await EnterAsync(selected, false);
         else Refresh();
     }
 

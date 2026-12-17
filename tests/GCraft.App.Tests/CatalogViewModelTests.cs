@@ -8,8 +8,8 @@ namespace GCraft.App.Tests;
 
 public sealed class CatalogViewModelTests
 {
-    private static readonly CatalogServer North = new("norte", "Norte", "norte.example.org", 25565, "1.21.1");
-    private static readonly CatalogServer South = North with { Id = "sur", Name = "Sur", Host = "sur.example.org" };
+    private static readonly CatalogServer North = new("norte", "Norte", "norte.test", 25565, "1.21.1");
+    private static readonly CatalogServer South = North with { Id = "sur", Name = "Sur", Host = "sur.test" };
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class CatalogViewModelTests
         model.Selected = South;
         source.Result = new(new ServerCatalog([North, South with { Port = 24444 }]), CatalogOrigin.Cache);
         await model.RefreshAsync();
-        Assert.Contains("sur.example.org:24444", model.Details);
+        Assert.Contains("sur.test:24444", model.Details);
         Assert.Contains("Copia local", model.Status);
         source.Result = new(new ServerCatalog([]), CatalogOrigin.Remote);
         await model.RefreshAsync();
@@ -78,6 +78,21 @@ public sealed class CatalogViewModelTests
         source.Block = false;
         await model.RefreshAsync();
         Assert.Equal(North, model.Selected);
+    }
+
+    [Fact]
+    public async Task HidesExamplesAndSelectsArkeology()
+    {
+        var arkeology = new CatalogServer("arkeology", "Arkeology", "arkeology.aternos.me", 34929, "1.21.1");
+        var source = new Source
+        {
+            Result = new(new ServerCatalog([North with { Host = "norte.example.org" },
+                arkeology, South with { Host = "sur.example.org" }]), CatalogOrigin.Remote)
+        };
+        var model = new CatalogViewModel(source, Token);
+        await model.RefreshAsync();
+        Assert.Equal(arkeology, Assert.Single(model.Servers));
+        Assert.Equal(arkeology, model.Selected);
     }
 
     private sealed class Source : IServerCatalogSource

@@ -98,6 +98,7 @@ public sealed class DirectConnectionServiceTests : ILocalProfilePolicy, IInstall
     Task<InstanceState> IInstanceStore.LoadAsync(CancellationToken token) =>
         Task.FromResult(new InstanceState([active], active.Id));
     Task IInstanceStore.CreateAsync(GameInstance instance, CancellationToken token) => throw new NotSupportedException();
+    Task IInstanceStore.BindServerAsync(Guid id, string serverId, CancellationToken token) => throw new NotSupportedException();
     Task IInstanceStore.SaveActiveAsync(Guid id, CancellationToken token) => throw new NotSupportedException();
     string IInstanceStore.GetGameDirectory(Guid id) => Path.Combine(AppContext.BaseDirectory, "game");
 }

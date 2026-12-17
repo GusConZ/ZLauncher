@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Accent" Color="#AAD1FE" />
+    <SolidColorBrush x:Key="AccentText" Color="#0E2236" />
+    <ImageBrush x:Key="Landscape" Stretch="UniformToFill">
+        <ImageBrush.ImageSource>
+            <BitmapImage UriSource="../Assets/FondoZLNoche.jpg" DecodePixelWidth="1920" />
+        </ImageBrush.ImageSource>
+    </ImageBrush>
+    <LinearGradientBrush x:Key="LandscapeShade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#18101929" Offset="0" />
+        <GradientStop Color="Transparent" Offset="0.48" />
+        <GradientStop Color="#98101929" Offset="1" />
+    </LinearGradientBrush>
+</ResourceDictionary>

@@ -1,4 +1,5 @@
 using GCraft.Core.Instances;
+using GCraft.Core.Catalog;
 using GCraft.Core.Minecraft;
 using GCraft.Minecraft.Instances;
 using Xunit;
@@ -39,6 +40,25 @@ public sealed class InstanceManagerTests
     }
 
     [Fact]
+    public async Task ModpacksWithTheSameDisplayNameKeepDifferentGameDirectories()
+    {
+        var first = new CatalogServer("pack-uno", "Grupo", "uno.test", 25565, "1.21.1")
+            { Pack = new("fabric", "0.20.1", []) };
+        var second = first with { Id = "pack-dos", Host = "dos.test" };
+        await manager.PrepareForServerAsync(first, Token);
+        var one = await manager.ResolveActiveAsync(installation, Token);
+        await manager.PrepareForServerAsync(second, Token);
+        var two = await manager.ResolveActiveAsync(installation, Token);
+        await manager.PrepareForServerAsync(first with { Port = 25566 }, Token);
+
+        Assert.Equal(first.Id, one.Instance.ServerId);
+        Assert.Equal(second.Id, two.Instance.ServerId);
+        Assert.NotEqual(one.GameDirectory, two.GameDirectory);
+        Assert.Equal(one, await manager.ResolveActiveAsync(installation, Token));
+        Assert.Equal(2, (await manager.LoadAsync(Token)).Items.Count);
+    }
+
+    [Fact]
     public async Task RequiresAnActiveInstance()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => manager.ResolveActiveAsync(installation, Token));
@@ -69,6 +89,12 @@ public sealed class InstanceManagerTests
         public Task SaveActiveAsync(Guid id, CancellationToken token)
         {
             active = id;
+            return Task.CompletedTask;
+        }
+        public Task BindServerAsync(Guid id, string serverId, CancellationToken token)
+        {
+            var index = items.FindIndex(item => item.Id == id);
+            items[index] = items[index] with { ServerId = serverId };
             return Task.CompletedTask;
         }
         public string GetGameDirectory(Guid id) => Path.Combine(id.ToString("N"), "game");

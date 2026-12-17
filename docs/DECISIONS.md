@@ -1,4 +1,16 @@
 # Decisiones
+
+## Fase 11 · Acceso desde Jugar y tema horario
+
+**Jugar** reúne la selección de instancia y la preparación del juego para el servidor autorizado. Se conserva la instancia activa. Si falta, se activa la instancia del servidor por nombre o la única compatible. Cuando no hay una elección clara, se crea una instancia nueva para el servidor. Se preservan las demás instancias y sus archivos. El ejecutable conserva el almacenamiento de integración dentro del repositorio y usa `%LOCALAPPDATA%\GCraft\Runtime` al ejecutarse fuera.
+
+La vista cambia entre tema claro y oscuro con el reloj local de Windows. Se usa el tema claro desde las 06:00 hasta las 17:59 y el oscuro el resto del día. La ventana comprueba el horario cada minuto. Los fondos aportados por el administrador se incluyen como recursos WPF.
+
+## Fase 11 · Reutilización del perfil local
+
+El inicio abre el panel con el perfil offline guardado y carga el catálogo y las instancias. El formulario se muestra cuando falta un perfil válido o cuando el usuario pulsa **Cambiar perfil**. Se conserva el formato de almacenamiento y se aplica la misma política de acceso al juego después de recuperar el perfil.
+
+## Decisiones iniciales
 - Aceptado: launcher propio sobre CmlLib.Core, C# y WPF, GitHub como infraestructura inicial.
 - Se mantienen como propuestas Velopack y los repositorios separados.
 - Provisional: nombre GCraft, Windows x64, rutas y esquema JSON v1.

@@ -53,6 +53,19 @@ public sealed class ClientPackTests
     }
 
     [Fact]
+    public void ConfigFolderMatchesTheCatalogEntry()
+    {
+        var file = new ClientMod("client.toml",
+            "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/modpacks/otro-modpack/configs/client.toml",
+            40, new string('b', 64));
+        var pack = new ClientPack("fabric", "0.20.1", []) { Configs = [file] };
+        var server = new CatalogServer("otro-modpack", "Otro modpack", "otro.test", 25565, "1.21.1") { Pack = pack };
+        Assert.Single(new ServerCatalog([server]).Servers);
+        Assert.Throws<InvalidDataException>(() => new ServerCatalog([server with { Id = "arkeology" }]));
+        Assert.Throws<InvalidDataException>(() => pack.Validate("1.21.1"));
+    }
+
+    [Fact]
     public void RejectsUntrustedOriginsOversizedDownloadsAndInvalidDigests()
     {
         foreach (var invalid in new[] { Mod with { Size = 0 }, Mod with { Size = long.MaxValue },

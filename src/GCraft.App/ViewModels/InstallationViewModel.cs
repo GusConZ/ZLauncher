@@ -22,7 +22,7 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
         install = new ActionCommand(() => installer is not null && !IsBusy && !lifetime.IsCancellationRequested,
             () => _ = InstallAsync());
         cancel = new ActionCommand(() => operation is { IsCancellationRequested: false }, Cancel);
-        Status = installer is null ? "Abre la aplicación desde el repositorio para instalar." : "Listo para instalar";
+        Status = installer is null ? "Instalación no disponible." : "Listo para instalar";
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -36,7 +36,7 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
     public double Percent => progress is { TotalBytes: > 0 } p ? 100d * p.Bytes / p.TotalBytes : 0;
     public string Details => progress is { TotalBytes: > 0 } p
         ? $"{p.Bytes / 1048576d:N1} / {p.TotalBytes / 1048576d:N1} MiB   ·   {p.CompletedFiles:N0} / {p.TotalFiles:N0} archivos"
-        : "artifacts/integration-test/";
+        : "";
     public Task Running { get; private set; } = Task.CompletedTask;
 
     public Task InstallAsync()

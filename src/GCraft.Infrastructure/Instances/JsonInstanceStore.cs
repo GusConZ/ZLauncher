@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GCraft.Core.Instances;
+using GCraft.Core.Catalog;
 
 namespace GCraft.Infrastructure.Instances;
 
@@ -119,6 +120,33 @@ public sealed class JsonInstanceStore : IInstanceStore
         }
     }, token);
 
+    public Task BindServerAsync(Guid id, string serverId, CancellationToken token) => Task.Run(() =>
+    {
+        var instance = ReadInstance(id);
+        if (instance.ServerId == serverId) return;
+        if (instance.ServerId is not null) throw new InvalidOperationException("La instancia ya pertenece a otro modpack.");
+        var updated = instance with { ServerId = serverId };
+        Validate(updated);
+        var directory = InstancePath(id);
+        var temporary = Path.Combine(directory, Path.GetRandomFileName());
+        var created = false;
+        try
+        {
+            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                Write(file, new Metadata(Schema, updated));
+            }
+            token.ThrowIfCancellationRequested();
+            File.Move(temporary, Path.Combine(directory, "instance.json"), overwrite: true);
+            created = false;
+        }
+        finally
+        {
+            if (created) File.Delete(temporary);
+        }
+    }, token);
+
     public string GetGameDirectory(Guid id)
     {
         var folder = InstancePath(id);
@@ -161,6 +189,7 @@ public sealed class JsonInstanceStore : IInstanceStore
     private static void Validate(GameInstance instance)
     {
         if (instance.Id == Guid.Empty || !GameInstance.IsValidName(instance.Name) ||
+            (instance.ServerId is { } serverId && !CatalogServer.IsValidId(serverId)) ||
             instance.MinecraftVersion is not { Length: >= 1 and <= 32 } ||
             !Version.TryParse(instance.MinecraftVersion, out _) ||
             !instance.MinecraftVersion.All(c => char.IsAsciiDigit(c) || c == '.'))

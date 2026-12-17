@@ -13,12 +13,12 @@ internal sealed class PackInstaller(IInstallationSource source)
     private const string ForgeInstaller = "https://maven.minecraftforge.net/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-installer.jar";
     private const string ForgeSha256 = "6b83521a70aaf5371af8c4c9f97d930d51ec4266ac6ec3bc975182fba2ef9f62";
 
-    internal async Task<LoaderRuntime> PrepareAsync(InstanceLocation location, ClientPack pack,
+    internal async Task<LoaderRuntime> PrepareAsync(InstanceLocation location, ClientPack pack, string serverId,
         IProgress<InstallationProgress> progress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var installation = location.Installation;
-        pack.Validate(installation.Version.Id);
+        pack.Validate(installation.Version.Id, serverId);
         var loader = pack.Loader == "fabric" ? "Fabric" : "Forge";
         using var resource = typeof(PackInstaller).Assembly.GetManifestResourceStream(
             $"GCraft.Minecraft.Modpacks.{loader}.json") ?? throw new InvalidDataException("Falta el inventario.");
@@ -92,7 +92,7 @@ internal sealed class PackInstaller(IInstallationSource source)
         }
 
         var game = PackFiles.Folder(location.GameDirectory, "gcraft", pack.Loader);
-        await new ModSynchronizer(source).SynchronizeAsync(game, pack, progress, token);
+        await new ModSynchronizer(source).SynchronizeAsync(game, pack, progress, token, serverId);
         return new LoaderRuntime(final, game, pack.Loader, libraries);
     }
 

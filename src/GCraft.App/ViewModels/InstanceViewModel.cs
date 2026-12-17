@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows.Input;
 using GCraft.Core.Instances;
+using GCraft.Core.Catalog;
 
 namespace GCraft.App.ViewModels;
 
@@ -31,7 +32,7 @@ public sealed class InstanceViewModel : INotifyPropertyChanged
     public IReadOnlyList<GameInstance> Items => state.Items;
     public GameInstance? Active => CanEdit && error is null ? state.Active : null;
     public bool CanEdit => !busy && !lifetime.IsCancellationRequested;
-    public bool CanCreateDefault => CanEdit && error is null && state is { Items.Count: 0, Skipped: 0 };
+    internal bool CanPrepareForPlay => CanEdit && error is null;
     private bool Duplicate => Items.Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
 
     public string NewName
@@ -78,8 +79,8 @@ public sealed class InstanceViewModel : INotifyPropertyChanged
 
     public Task LoadAsync() => UpdateAsync(() => manager.LoadAsync(lifetime));
 
-    internal Task CreateDefaultAsync(string instanceName, CancellationToken token) => CanCreateDefault
-        ? UpdateAsync(() => manager.CreateAsync(instanceName, token), operation: token)
+    internal Task PrepareForPlayAsync(CatalogServer server, CancellationToken token) => CanPrepareForPlay
+        ? UpdateAsync(() => manager.PrepareForServerAsync(server, token), operation: token)
         : Task.CompletedTask;
 
     public Task CreateAsync() => create.CanExecute(null)

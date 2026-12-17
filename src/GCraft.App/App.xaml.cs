@@ -3,6 +3,7 @@ using System.Windows;
 using GCraft.App.ViewModels;
 using GCraft.App.Views;
 using GCraft.Core.Profiles;
+using GCraft.Infrastructure;
 using GCraft.Infrastructure.Catalog;
 using GCraft.Infrastructure.Downloads;
 using GCraft.Infrastructure.Instances;
@@ -26,21 +27,29 @@ public partial class App : Application
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrEmpty(local))
         {
-            MessageBox.Show("No se encontró la carpeta de datos locales.", "GCraft Launcher");
+            MessageBox.Show("No se encontró la carpeta de datos locales.", "ZL");
             Shutdown(1);
             return;
         }
 
-        var dataRoot = Path.Combine(local, "GCraft");
+        string dataRoot;
+        try { dataRoot = await Task.Run(() => LauncherDataDirectory.Prepare(local), lifetime.Token); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            MessageBox.Show("No se pudo preparar la carpeta .zlauncher. Cierra el juego y cualquier otra ventana de ZL y vuelve a intentar.", "ZL");
+            Shutdown(1);
+            return;
+        }
         var store = new JsonLocalProfileStore(dataRoot);
         var manager = new InstanceManager(new JsonInstanceStore(dataRoot));
         var instances = new InstanceViewModel(manager, lifetime.Token);
-        var installer = CreateInstaller();
+        source = new MojangFileSource(Path.Combine(dataRoot, "objects"));
+        var installer = new Vanilla1211Installer(dataRoot, source);
         var installation = new InstallationViewModel(installer, lifetime.Token);
         var catalog = CreateCatalog(dataRoot);
         var arkeology = new ArkeologyProfile();
         var accounts = PlayerAccounts.Create(showMicrosoft: false, clientId: null, local: new ArkeologySessions(arkeology));
-        var service = installer is null ? null : new DirectConnectionService(manager, installer, accounts, accounts, packSource);
+        var service = new DirectConnectionService(manager, installer, accounts, accounts, packSource);
         var model = new MainWindowViewModel(store, accounts, lifetime.Token, service)
         {
             Arkeology = arkeology,
@@ -93,21 +102,6 @@ public partial class App : Application
         catch (InvalidDataException)
         {
             return new CatalogViewModel(null, lifetime.Token, invalidConfig: true);
-        }
-    }
-
-    private Vanilla1211Installer? CreateInstaller()
-    {
-        try
-        {
-            var root = IntegrationDirectory.Find();
-            source = new MojangFileSource(Path.Combine(root, "objects"));
-            return new Vanilla1211Installer(root, source);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or
-            IOException or UnauthorizedAccessException)
-        {
-            return null;
         }
     }
 

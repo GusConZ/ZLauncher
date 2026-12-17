@@ -10,7 +10,7 @@ public sealed record ClientPack(string Loader, string Version, IReadOnlyList<Cli
     public IReadOnlyList<ClientMod> ResourcePacks { get; init; } = [];
     public IReadOnlyList<ClientMod> ShaderPacks { get; init; } = [];
 
-    public void Validate(string minecraft)
+    public void Validate(string minecraft, string? serverId = null)
     {
         if (minecraft != "1.21.1" || (Loader, Version) is not (("fabric", "0.20.1") or ("forge", "52.1.20")) ||
             Mods is null || Configs is null || ResourcePacks is null || ShaderPacks is null ||
@@ -37,11 +37,18 @@ public sealed record ClientPack(string Loader, string Version, IReadOnlyList<Cli
                     mod.Sha256 is not { Length: 64 } || !mod.Sha256.All(char.IsAsciiHexDigit) ||
                     mod.Url is not { Length: <= 512 } ||
                     !(config
-                        ? Regex.IsMatch(mod.Url, @"\Ahttps://raw\.githubusercontent\.com/GusConZ/GCraft\.Catalog/(main|[a-f0-9]{40})/configs/[A-Za-z0-9._+\-]+\z")
+                        ? IsConfigUrl(mod.Url)
                         : Regex.IsMatch(mod.Url, @"\Ahttps://cdn\.modrinth\.com/data/[A-Za-z0-9]+/versions/[A-Za-z0-9]+/[A-Za-z0-9._+%\-]+\z")) ||
                     Uri.UnescapeDataString(mod.Url[(mod.Url.LastIndexOf('/') + 1)..]) != mod.File)
                     throw new InvalidDataException("Archivo del paquete inválido o repetido.");
             }
+        }
+
+        bool IsConfigUrl(string url)
+        {
+            var match = Regex.Match(url,
+                @"\Ahttps://raw\.githubusercontent\.com/GusConZ/GCraft\.Catalog/(?:main|[a-f0-9]{40})/(?:modpacks/(?<id>[a-z0-9-]{1,48})/)?configs/[A-Za-z0-9._+\-]+\z");
+            return match.Success && (!match.Groups["id"].Success || match.Groups["id"].Value == serverId);
         }
     }
 }

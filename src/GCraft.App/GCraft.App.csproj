@@ -1,11 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <AssemblyName>ZLauncher</AssemblyName>
+    <ApplicationIcon>Assets/ZLauncher.ico</ApplicationIcon>
+    <RootNamespace>GCraft.App</RootNamespace>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
+    <Resource Include="Assets/FondoZLDia.jpeg;Assets/FondoZLNoche.jpg;Assets/ZLauncher.ico" />
     <ProjectReference Include="../GCraft.Core/GCraft.Core.csproj" />
     <ProjectReference Include="../GCraft.Infrastructure/GCraft.Infrastructure.csproj" />
     <ProjectReference Include="../GCraft.Minecraft/GCraft.Minecraft.csproj" />

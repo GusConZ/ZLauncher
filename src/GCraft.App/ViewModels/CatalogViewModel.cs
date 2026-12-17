@@ -36,6 +36,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     public bool IsBusy => operation is not null;
     public CatalogResult? Current { get; private set; }
     public string Status { get; private set; }
+    public string? Notice => !IsBusy && HasServers && Current?.Origin == CatalogOrigin.Remote ? null : Status;
     public IReadOnlyList<CatalogServer> Servers { get; private set; } = [];
     public bool HasServers => Servers.Count > 0;
 
@@ -56,15 +57,17 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
           (item.Pack is { } pack ? $"\n{(pack.Loader == "fabric" ? "Fabric" : "Forge")} {pack.Version}   ·   " +
               (pack.Mods.Count == 1 ? pack.Mods[0].File : $"{pack.Mods.Count} mods") : "") : "";
 
-    public Task RefreshAsync()
+    public Task RefreshAsync() => RefreshAsync(CancellationToken.None);
+
+    internal Task RefreshAsync(CancellationToken token)
     {
         if (source is null || !refresh.CanExecute(null)) return Task.CompletedTask;
-        return Running = RunAsync(source);
+        return Running = RunAsync(source, token);
     }
 
-    private async Task RunAsync(IServerCatalogSource service)
+    private async Task RunAsync(IServerCatalogSource service, CancellationToken token)
     {
-        using var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        using var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime, token);
         operation = current;
         Current = null;
         Status = "Descargando catálogo…";
@@ -80,6 +83,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
                 _ => "Descargando catálogo…"
             };
             Changed(nameof(Status));
+            Changed(nameof(Notice));
         });
 
         try
@@ -88,7 +92,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
             current.Token.ThrowIfCancellationRequested();
             Current = result;
             var previousId = selected?.Id;
-            Servers = result.Catalog.Servers;
+            Servers = result.Catalog.Servers.Where(server => !server.IsExample()).ToArray();
             Changed(nameof(Servers));
             Changed(nameof(HasServers));
             Selected = Servers.FirstOrDefault(s => s.Id == previousId) ??
@@ -135,6 +139,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     private void NotifyState()
     {
         Changed(nameof(Status));
+        Changed(nameof(Notice));
         Changed(nameof(IsBusy));
         refresh.Refresh();
         cancel.Refresh();

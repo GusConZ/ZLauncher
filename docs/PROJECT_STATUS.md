@@ -1,5 +1,94 @@
 # Estado
 
+## 2026-12-17 · Fase 11 aprobada
+
+El usuario aprobó la interfaz de ZL y los ajustes de perfiles, instancias y preparación del modpack. La última verificación de la fase registró 257 pruebas correctas.
+
+## 2026-12-17 · Datos en .zlauncher e instancias por modpack
+
+ZL usa `%LOCALAPPDATA%\.zlauncher`. En el primer inicio, si el directorio nuevo no existe, renombra `%LOCALAPPDATA%\GCraft` en el mismo directorio padre para conservar el perfil, las instancias y el runtime local. Si ya existen ambas carpetas, usa `.zlauncher` y conserva la anterior íntegra. Los artefactos de prueba del repositorio permanecen en su ubicación.
+
+Cada modpack se vincula de forma persistente al ID de su servidor. **Jugar** activa únicamente la instancia de ese ID. Se adopta una instancia compatible anterior llamada **Arkeology** si estaba sin asociar. Las demás instancias anteriores se conservan. La base y los cargadores pueden compartirse, mientras que `mods`, `config`, `saves` y `servers.dat` quedan en el directorio de juego de cada instancia.
+
+Release compiló en la ruta original con 0 errores y 0 advertencias. Pasaron las 257 pruebas, incluidas la migración en carpetas temporales, la conservación de un archivo de mundo y la separación de dos modpacks con el mismo nombre. La migración real se realizará al abrir la aplicación. No se publicó nada en GitHub.
+
+## 2026-12-17 · Arkeology en la lista de Multijugador
+
+Al pulsar **Jugar**, ZL guarda Arkeology en el `servers.dat` del directorio de juego del cargador activo. Usa la dirección del catálogo firmado, conserva las entradas previas y reutiliza o hace visible una entrada con la misma dirección. Si falta el archivo principal, puede recuperar la lista anterior. Si no puede leer la lista, conserva el archivo. La escritura se prepara en un temporal antes de aplicar el cambio.
+
+La instalación seguirá usando `%LOCALAPPDATA%\GCraft`. Las instancias se guardan bajo `Instances/<id>/game/`. Release compiló en la ruta habitual con 0 errores y 0 advertencias. Pasaron las 254 pruebas, incluidas cinco comprobaciones con archivos temporales para creación, deduplicación, conservación de datos, entradas ocultas y recuperación. No se inició Minecraft ni se publicó nada en GitHub.
+
+## 2026-12-17 · Configuraciones por modpack y actualización al jugar
+
+- El catálogo firmado admite configuraciones en `modpacks/<id-del-servidor>/configs/`. El ID de la ruta debe coincidir con la entrada. Se mantiene la ruta anterior `configs/` para catálogos existentes. El destino local sigue siendo `config/` y se preservan los ajustes personales.
+- **Actualizar** conserva su función. **Jugar** actualiza y verifica el catálogo antes de sincronizar y lanzar el servidor seleccionado. Si la verificación falla, solo se obtiene la caché o el servidor desapareció, se detiene el inicio. La cancelación incluye la consulta del catálogo.
+- Release compiló en la ruta habitual con 0 errores y 0 advertencias. Pasaron las 249 pruebas. Las pruebas locales cubren un ID distinto de Arkeology, el rechazo de rutas de otro servidor, la sincronización de configuraciones, la actualización del paquete antes de jugar y el caso en que desaparece el destino. No se publicó nada en GitHub ni se ejecutó Minecraft.
+
+## 2026-12-17 · Fase 11 · Estado del juego
+
+Se quitaron las letras ZL del formulario, el panel principal y la barra. Se conserva el icono. **Jugar** se atenúa y pasa a **En ejecución** durante la preparación. El panel de progreso y la cancelación siguen disponibles. Cuando se obtiene el proceso de Minecraft, el botón pasa a **Detener** en rojo y desaparece el mensaje de inicio. **Detener** solicita el cierre normal de la ventana. Al terminar el proceso, se recupera **Jugar**.
+
+La conexión directa pasa la dirección mediante Quick Play. La lista de servidores de Minecraft se mantiene separada. Para poder reintentar desde el juego, se puede agregar `Arkeology.aternos.me:34929` una sola vez en **Multijugador** en la instancia usada por ZL.
+
+Release se compiló en la carpeta habitual tras cerrar la instancia que bloqueaba sus bibliotecas. El resultado final fue de 0 errores, 0 advertencias y 246 pruebas correctas. Se verificaron [En ejecución](../artifacts/phase11-preview/zl-en-ejecucion.png) y [Detener](../artifacts/phase11-preview/zl-detener.png) en WPF con un proceso simulado.
+
+## 2026-12-17 · Fase 11 · Ajuste final de la interfaz
+
+- El panel oculta los dos servidores ficticios de `example.org`. Arkeology queda visible y seleccionable en el catálogo actual. El filtro es local al launcher y la publicación firmada se conserva.
+- La interfaz utiliza gris oscuro fijo. El fondo, el logotipo ZL, el botón **Jugar** y el borde de la tarjeta seleccionada conservan sus variantes de día y noche.
+- La barra de ventana incluye el icono y los controles de minimizar, maximizar, restaurar y cerrar. El icono se preparó a partir de la imagen aportada, centrado en el cuadrado redondeado y reflejado horizontalmente, y se incrustó en `ZLauncher.exe`.
+- Release compiló en la carpeta habitual con 0 errores y 0 advertencias. Pasaron las 245 pruebas y Windows extrajo el icono del ejecutable. La ventana WPF se verificó con catálogo simulado. Capturas de [día](../artifacts/phase11-preview/zl-final-dia.png) y [noche](../artifacts/phase11-preview/zl-final-noche.png).
+
+## 2026-12-16 · Fase 11 · Interfaz personalizada
+
+La Fase 10 quedó registrada en el commit local `9ccbc96`. El trabajo de la Fase 11 está en la rama `codex/fase-11`, pendiente de aprobación.
+
+- Se renovaron la pantalla de perfil local y el panel de servidores con la marca GCraft, un paisaje geométrico de atardecer y una paleta oscura. La captura aportada sirvió de referencia para la ambientación y la jerarquía de las acciones.
+- **Jugar** es la acción principal del catálogo. Los controles de perfil, instalación e instancias mantienen sus comandos. La interfaz conserva el progreso, los avisos y la cancelación.
+- Se cotejaron los 13 enlaces a comandos y los 9 elementos con nombre frente al commit anterior. Se abrió la ventana WPF compilada fuera de pantalla con un perfil temporal y un catálogo simulado. Se confirmó que **Continuar** habilita el panel, que **Jugar** queda disponible para la entrada de demostración y que **Cambiar perfil** vuelve al formulario.
+- Las capturas actualizadas de 984 × 603 px se guardaron en [perfil.png](../artifacts/phase11-preview/perfil.png) y [servidores.png](../artifacts/phase11-preview/servidores.png). Los archivos son locales y están excluidos de Git. La comprobación visual no contactó con Arkeology ni inició Minecraft.
+
+### Compilación y pruebas de la Fase 11
+
+| Configuración | Errores | Advertencias | Pruebas correctas | Fallidas | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Debug | 0 | 0 | 242/242 | 0 | 0 |
+| Release | 0 | 0 | 242/242 | 0 | 0 |
+
+El primer intento de Release en el destino habitual falló porque una instancia abierta de GCraft bloqueaba tres bibliotecas. La compilación y las pruebas finales de Release se ejecutaron con `--artifacts-path artifacts/phase11-release` para dejar abierta esa instancia. La Fase 11 queda pendiente de aprobación y las fases posteriores siguen pendientes.
+
+### Ajuste de altura en el ejecutable habitual
+
+La ventana abre centrada y sin maximizar. Su altura inicial máxima bajó de 820 a 680 unidades de WPF y se reduce cuando el área de trabajo es baja. Se redujo la altura del paisaje del catálogo para dejar más espacio a los controles.
+
+Se recompiló Release en `src/GCraft.App/bin/Release/net10.0-windows/` con 0 errores y 0 advertencias. Pasaron las 242 pruebas y se volvieron a capturar ambas pantallas desde la compilación de Release.
+
+### Inicio con el perfil guardado
+
+GCraft abre directamente el panel cuando recupera un perfil offline válido. En la primera apertura o si falta un perfil válido, muestra el formulario. **Cambiar perfil** sigue disponible y permite guardar otro nombre para el próximo inicio.
+
+Release se recompiló en la ruta habitual, con 0 errores, 0 advertencias y 243 pruebas correctas. Se verificó la reapertura con un perfil guardado en disco, la selección del catálogo simulado y el cambio manual de perfil.
+
+### Nombre del ejecutable
+
+El proyecto WPF genera `ZLauncher.exe` en `src/GCraft.App/bin/Release/net10.0-windows/`. La interfaz conserva la marca GCraft. Release compiló con 0 errores y 0 advertencias, y pasaron las 243 pruebas.
+
+### Marca ZL y panel simplificado
+
+El título y la marca visible pasan a ser **ZL**. El paisaje queda libre en el centro. A la derecha, las tarjetas muestran nombre, versión de Minecraft y cargador cuando está declarado en el catálogo. A la izquierda, **Salir** vuelve al formulario de nombre y **Opciones** guarda los controles de instalación e instancias. Se mantiene la ruta de datos `%LOCALAPPDATA%\GCraft`.
+
+**Jugar** ejecuta la preparación asíncrona existente y pasa el destino a Minecraft. Durante la operación aparece un panel compacto con estado y cancelación. Los avisos del catálogo se muestran cuando se carga, queda vacío, usa caché o falla.
+
+Release compiló en la ruta habitual de `ZLauncher.exe` con 0 errores y 0 advertencias. Pasaron las 243 pruebas. Se verificaron la apertura del panel, la preparación cancelable y el regreso al formulario en la ventana WPF con servicios simulados. Capturas de [perfil](../artifacts/phase11-preview/zl-perfil.png), [servidores](../artifacts/phase11-preview/zl-servidores.png) y [preparación](../artifacts/phase11-preview/zl-preparando.png).
+
+### Preparación automática y fondos por hora local
+
+Se quitó **Opciones** y el formulario muestra **Usuario** sin la ayuda fija. **Jugar** conserva la instancia activa o selecciona una existente. Si hace falta, crea la instancia para Arkeology. Verifica la instalación y reutiliza los archivos válidos de Minecraft, Java y el cargador. La primera instalación y la sincronización siguen siendo cancelables. Una copia fuera del repositorio usa el almacenamiento local de ZL descrito en [DECISIONS.md](DECISIONS.md).
+
+Los fondos aportados se incluyen con un tema claro de 06:00 a 17:59 y uno oscuro el resto del día. Se verificó el cambio de recursos en la ventana WPF a las 05:00, 06:00, 17:00 y 18:00. Capturas de [Usuario](../artifacts/phase11-preview/usuario-dia.png), [día](../artifacts/phase11-preview/servidores-dia.png) y [noche](../artifacts/phase11-preview/servidores-noche.png).
+
+La compilación Release de `ZLauncher.exe` en la ruta habitual terminó con 0 errores y 0 advertencias. Pasaron las 244 pruebas. La comprobación visual usó un catálogo y una instalación simulados. Incluyó la cancelación desde el panel de preparación, sin iniciar Minecraft ni conectar con Arkeology.
+
 ## 2026-12-16 · Fase 10 aprobada
 
 La Fase 07.4 quedó en el commit local `93e8a19`. La Fase 10 fue aprobada y se registra localmente en `codex/fase-10`. Reutiliza el soporte de cargadores, el catálogo firmado y la sincronización de mods de la fase anterior.
