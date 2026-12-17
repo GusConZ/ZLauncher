@@ -83,6 +83,10 @@ En `GusConZ/GCraft.Catalog`, guarda las configuraciones en `modpacks/<id-del-ser
 
 El cliente guarda estas configuraciones en `config/` dentro de la instancia. La ruta anterior `configs/` en la raíz sigue admitida para catálogos existentes. **Jugar** vuelve a consultar y verificar el catálogo antes de sincronizar el paquete. Si el servidor seleccionado desaparece o solo se puede consultar la caché, ZL avisa y detiene el inicio.
 
+### Paquetes de recursos desde GitHub
+
+Un ZIP del repositorio `GusConZ/GCraft.Catalog` puede declararse en `pack.resourcePacks` si está en `modpacks/<id-del-servidor>/resourcepacks/`. Para Arkeology, usa `modpacks/arkeology/resourcepacks/`. La entrada incluye `file`, `url` directa de GitHub Raw, `size` y `sha256`. Conviene fijar la URL al commit que contiene el ZIP. ZL copia el ZIP a `resourcepacks/` de la instancia. El jugador puede activarlo desde Minecraft.
+
 ### Actualizar la firma
 
 Después de editar el JSON en una copia local de GCraft.Catalog, usa PowerShell 7 en Windows con el mismo usuario que firmó esta versión.

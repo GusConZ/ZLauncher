@@ -18,12 +18,12 @@ public sealed record ClientPack(string Loader, string Version, IReadOnlyList<Cli
             throw new InvalidDataException("Cargador o paquete incompatible.");
 
         long total = 0;
-        Check(Mods, false, ".jar");
-        Check(ResourcePacks, false, ".zip");
-        Check(ShaderPacks, false, ".zip");
-        Check(Configs, true, ".json", ".toml", ".properties", ".cfg");
+        Check(Mods, IsModrinthUrl, ".jar");
+        Check(ResourcePacks, url => IsModrinthUrl(url) || IsGitHubResourcePackUrl(url), ".zip");
+        Check(ShaderPacks, IsModrinthUrl, ".zip");
+        Check(Configs, IsConfigUrl, ".json", ".toml", ".properties", ".cfg");
 
-        void Check(IReadOnlyList<ClientMod> files, bool config, params string[] extensions)
+        void Check(IReadOnlyList<ClientMod> files, Func<string, bool> isAllowedUrl, params string[] extensions)
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var mod in files)
@@ -36,12 +36,20 @@ public sealed record ClientPack(string Loader, string Version, IReadOnlyList<Cli
                     (total += mod.Size) > 2147483648L ||
                     mod.Sha256 is not { Length: 64 } || !mod.Sha256.All(char.IsAsciiHexDigit) ||
                     mod.Url is not { Length: <= 512 } ||
-                    !(config
-                        ? IsConfigUrl(mod.Url)
-                        : Regex.IsMatch(mod.Url, @"\Ahttps://cdn\.modrinth\.com/data/[A-Za-z0-9]+/versions/[A-Za-z0-9]+/[A-Za-z0-9._+%\-]+\z")) ||
+                    !isAllowedUrl(mod.Url) ||
                     Uri.UnescapeDataString(mod.Url[(mod.Url.LastIndexOf('/') + 1)..]) != mod.File)
                     throw new InvalidDataException("Archivo del paquete inválido o repetido.");
             }
+        }
+
+        static bool IsModrinthUrl(string url) =>
+            Regex.IsMatch(url, @"\Ahttps://cdn\.modrinth\.com/data/[A-Za-z0-9]+/versions/[A-Za-z0-9]+/[A-Za-z0-9._+%\-]+\z");
+
+        bool IsGitHubResourcePackUrl(string url)
+        {
+            var match = Regex.Match(url,
+                @"\Ahttps://raw\.githubusercontent\.com/GusConZ/GCraft\.Catalog/(?:main|[a-f0-9]{40})/modpacks/(?<id>[a-z0-9-]{1,48})/resourcepacks/[A-Za-z0-9._+%\-]+\.zip\z");
+            return match.Success && match.Groups["id"].Value == serverId;
         }
 
         bool IsConfigUrl(string url)

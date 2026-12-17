@@ -66,6 +66,22 @@ public sealed class ClientPackTests
     }
 
     [Fact]
+    public void GitHubResourcePackMustBelongToTheServerAndUseTheResourcePacksFolder()
+    {
+        const string url = "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/modpacks/arkeology/resourcepacks/pack.zip";
+        var pack = new ClientPack("fabric", "0.20.1", []) { ResourcePacks = [new("pack.zip", url, 100, new string('a', 64))] };
+        pack.Validate("1.21.1", "arkeology");
+
+        Assert.Throws<InvalidDataException>(() => pack.Validate("1.21.1", "otro"));
+        Assert.Throws<InvalidDataException>(() =>
+            (pack with { ShaderPacks = pack.ResourcePacks, ResourcePacks = [] }).Validate("1.21.1", "arkeology"));
+        Assert.Throws<InvalidDataException>(() => (pack with
+        {
+            ResourcePacks = [pack.ResourcePacks[0] with { Url = url.Replace("/resourcepacks/", "/configs/") }]
+        }).Validate("1.21.1", "arkeology"));
+    }
+
+    [Fact]
     public void RejectsUntrustedOriginsOversizedDownloadsAndInvalidDigests()
     {
         foreach (var invalid in new[] { Mod with { Size = 0 }, Mod with { Size = long.MaxValue },

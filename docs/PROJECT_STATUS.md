@@ -1,5 +1,15 @@
 # Estado
 
+## Paquetes de recursos de Arkeology desde GitHub
+
+Con autorización del usuario, se publicaron las carpetas de Arkeology, el ZIP de prueba y el catálogo firmado en [GCraft.Catalog, commit 99a637f](https://github.com/GusConZ/GCraft.Catalog/commit/99a637fb48b722344c95fb4f66d4f86c723ee26a). La prueba WPF pulsó **Jugar** con el catálogo público de `main` y una instancia nueva de Fabric en `artifacts/`. El sincronizador real descargó `arkeology-prueba.zip` en `game/gcraft/fabric/resourcepacks/`. Se confirmaron 205 bytes y SHA-256 `49c12134bb36298fc1964797569e460bf596f4e5fd9c13945d8d4d5db0dd0704`. La prueba sustituyó la instalación base y el arranque de Minecraft, y conservó la consulta y descarga reales.
+
+ZL acepta ZIP declarados en `pack.resourcePacks` desde `modpacks/<id-del-servidor>/resourcepacks/` del catálogo de confianza. El ID de la ruta debe coincidir con el del servidor y se mantienen las comprobaciones de tamaño y SHA-256.
+
+En `artifacts/arkeology-resourcepack-test/GCraft.Catalog/` se preparó la estructura inicial con `configs/`, `resourcepacks/` y `shaderpacks/`. El ZIP de prueba contiene solo metadatos. Se verificó el catálogo publicado con la clave pública que usa ZL.
+
+Release compiló en la ruta original con 0 errores y 0 advertencias. Pasaron las 266 pruebas. La publicación se limitó al catálogo y la Fase 14 sigue pendiente.
+
 ## 2026-12-17 · Fase 13 · GitHub Actions y Releases
 
 La Fase 12 aprobada quedó en el commit local `e80718c`. La Fase 13 está en `codex/fase-13`, pendiente de aprobación. La Fase 14 sigue pendiente.
