@@ -34,6 +34,24 @@ public sealed class RemoteServerCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task SignedPackRecognizesOptionalExtras()
+    {
+        var json = """
+            {"schema":2,"servers":[{"id":"arkeology","name":"Sur","host":"sur.test","port":34929,
+            "minecraftVersion":"1.21.1","pack":{"loader":"fabric","version":"0.20.1","mods":[],
+            "configs":[{"file":"test.json","url":"https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/configs/test.json",
+            "size":3,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],
+            "resourcePacks":[],"shaderPacks":[]}}]}
+            """;
+        var transport = Signed(json);
+        using var service = Open(transport);
+        var result = await service.LoadAsync(progress, Token);
+        Assert.Equal("test.json", Assert.Single(Assert.Single(result.Catalog.Servers).Pack!.Configs).File);
+        transport.Bytes = Encoding.UTF8.GetBytes(json.Replace("test.json", "other.json"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
+    }
+
+    [Fact]
     public async Task SignatureCoversLoaderAndModListAndCacheKeepsThem()
     {
         var json = """

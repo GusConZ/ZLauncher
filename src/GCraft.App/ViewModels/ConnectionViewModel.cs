@@ -88,6 +88,13 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         {
             if (operation != current || current.IsCancellationRequested || p.TotalFiles <= 0) return;
             message = $"{p.Stage ?? "Verificando archivos"}… {p.CompletedFiles} de {p.TotalFiles}";
+            if (p.BytesPerSecond > 0 && p.Bytes < p.TotalBytes)
+            {
+                var seconds = Math.Ceiling((p.TotalBytes - p.Bytes) / p.BytesPerSecond);
+                var speed = p.BytesPerSecond >= 1048576
+                    ? $"{p.BytesPerSecond / 1048576:N1} MiB/s" : $"{p.BytesPerSecond / 1024:N1} KiB/s";
+                message += $" · {speed} · ~{seconds:N0} s restantes";
+            }
             Changed(nameof(Status));
         });
         try

@@ -29,7 +29,17 @@ internal sealed class PackInstaller(IInstallationSource source)
         var final = Path.Combine(home, folder);
         await using var guard = File.Open(Path.Combine(home, folder + ".lock"), FileMode.OpenOrCreate,
             FileAccess.ReadWrite, FileShare.None);
-        var stage = Directory.Exists(final) ? null : PackFiles.Folder(home, Guid.NewGuid().ToString("N"));
+        var previous = final + ".previous";
+        if (Directory.Exists(previous) && !Directory.Exists(final)) Directory.Move(previous, final);
+        var existing = Directory.Exists(final) ? PackFiles.Folder(final, "libraries") : null;
+        var rebuild = existing is null;
+        if (existing is not null)
+            foreach (var generated in libraries.Where(l => l.Runtime && l.Url.Length == 0))
+                if (!await PackFiles.MatchesAsync(LibraryPath(existing, generated.Path), generated.Size, generated.Sha256, token))
+                    rebuild = true;
+        var stage = rebuild ? PackFiles.Folder(home, Guid.NewGuid().ToString("N")) : null;
+        var downloads = new PackDownloads(source, PackFiles.Folder(home, folder + ".downloads"), progress,
+            $"Descargando {loader}");
         try
         {
             var root = stage ?? final;
@@ -42,16 +52,18 @@ internal sealed class PackInstaller(IInstallationSource source)
             {
                 token.ThrowIfCancellationRequested();
                 var path = LibraryPath(libRoot, lib.Path);
-                if (stage is null)
+                var original = existing is null ? null : LibraryPath(existing, lib.Path);
+                if (original is not null && await PackFiles.MatchesAsync(original, lib.Size, lib.Sha256, token))
                 {
-                    if (!await PackFiles.MatchesAsync(path, lib.Size, lib.Sha256, token))
-                        throw new InvalidDataException("Biblioteca de cargador dañada.");
+                    if (rebuild) await PackFiles.CopyVerifiedAsync(original, path, lib.Size, lib.Sha256, token);
                 }
-                else
-                    await PackFiles.FetchAsync(source, lib.Url, path, lib.Size, lib.Sha256, token);
+                else downloads.Add(new(lib.Url, path, lib.Size, lib.Sha256));
                 progress.Report(new(++done, total, 0, 0, false, title));
             }
-            await BaseLibrariesAsync(installation.Root, libRoot, stage is not null, token);
+            if (pack.Loader == "forge" && stage is not null)
+                downloads.Add(new(ForgeInstaller, Path.Combine(stage, "installer.jar"), 9089841, ForgeSha256));
+            await downloads.RunAsync(token);
+            await BaseLibrariesAsync(installation.Root, libRoot, token);
             if (pack.Loader == "forge" && stage is not null)
             {
                 progress.Report(new(0, 1, 0, 0, false, "Instalando Forge"));
@@ -61,7 +73,18 @@ internal sealed class PackInstaller(IInstallationSource source)
                 if (!await PackFiles.MatchesAsync(LibraryPath(libRoot, lib.Path), lib.Size, lib.Sha256, token))
                     throw new InvalidDataException("El cargador no superó la comprobación de integridad.");
             token.ThrowIfCancellationRequested();
-            if (stage is not null) Directory.Move(stage, final);
+            if (stage is not null)
+            {
+                if (Directory.Exists(previous)) Directory.Move(previous, previous + "." + Guid.NewGuid().ToString("N"));
+                if (Directory.Exists(final)) Directory.Move(final, previous);
+                try { Directory.Move(stage, final); }
+                catch
+                {
+                    if (Directory.Exists(previous) && !Directory.Exists(final)) Directory.Move(previous, final);
+                    throw;
+                }
+            }
+            downloads.ClearCompleted();
         }
         finally
         {
@@ -79,7 +102,7 @@ internal sealed class PackInstaller(IInstallationSource source)
         return Path.Combine(PackFiles.Folder(root, parts[..^1]), parts[^1]);
     }
 
-    private static async Task BaseLibrariesAsync(string vanilla, string destination, bool copy, CancellationToken token)
+    private static async Task BaseLibrariesAsync(string vanilla, string destination, CancellationToken token)
     {
         var descriptor = Path.Combine(vanilla, "versions", "1.21.1", "1.21.1.json");
         var data = await File.ReadAllBytesAsync(descriptor, token);
@@ -100,17 +123,22 @@ internal sealed class PackInstaller(IInstallationSource source)
             var artifact = lib.GetProperty("downloads").GetProperty("artifact");
             var relative = artifact.GetProperty("path").GetString()!;
             var target = LibraryPath(destination, relative);
-            if (copy && !File.Exists(target)) File.Copy(Path.Combine(vanilla, "libraries", relative), target);
-            if (!await PackFiles.MatchesAsync(target, artifact.GetProperty("size").GetInt64(),
-                hashes[artifact.GetProperty("sha1").GetString()!], token))
-                throw new InvalidDataException("Biblioteca base modificada.");
+            var size = artifact.GetProperty("size").GetInt64();
+            var hash = hashes[artifact.GetProperty("sha1").GetString()!];
+            if (await PackFiles.MatchesAsync(target, size, hash, token)) continue;
+            var temp = target + "." + Guid.NewGuid().ToString("N");
+            try
+            {
+                await PackFiles.CopyVerifiedAsync(Path.Combine(vanilla, "libraries", relative), temp, size, hash, token);
+                File.Move(temp, target, overwrite: true);
+            }
+            finally { File.Delete(temp); }
         }
     }
 
-    private async Task InstallForgeAsync(MinecraftInstallation installation, string root, CancellationToken token)
+    private static async Task InstallForgeAsync(MinecraftInstallation installation, string root, CancellationToken token)
     {
         var installer = Path.Combine(root, "installer.jar");
-        await PackFiles.FetchAsync(source, ForgeInstaller, installer, 9089841, ForgeSha256, token);
         var version = PackFiles.Folder(root, "versions", "1.21.1");
         foreach (var file in new[] { "1.21.1.jar", "1.21.1.json" })
             File.Copy(Path.Combine(installation.Root, "versions", "1.21.1", file), Path.Combine(version, file));

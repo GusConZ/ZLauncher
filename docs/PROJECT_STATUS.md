@@ -1,5 +1,24 @@
 # Estado
 
+## 2026-12-16 · Fase 10 aprobada
+
+La Fase 07.4 quedó en el commit local `93e8a19`. La Fase 10 fue aprobada y se registra localmente en `codex/fase-10`. Reutiliza el soporte de cargadores, el catálogo firmado y la sincronización de mods de la fase anterior.
+
+- El cargador y el paquete descargan hasta cuatro archivos simultáneamente, reutilizan contenido verificado y reanudan parciales al volver a pulsar **Jugar**. Se muestra velocidad media y tiempo restante estimado durante la descarga. Se comprueban tamaño y SHA-256 antes de aplicar archivos.
+- Se reparan bibliotecas del cargador, mods y ZIP gestionados. Se admiten configuraciones, paquetes de recursos y shaders opcionales. Se preservan las configuraciones personalizadas y los archivos adicionales ajenos a GCraft. Las reglas de actualización y recuperación figuran en [DECISIONS.md](DECISIONS.md).
+- No se añadieron dependencias ni se cambió el instalador base de Java y Minecraft. No se publicó el catálogo ni se modificaron Aternos o la carpeta del launcher oficial.
+
+### Verificación local
+
+Se ejecutaron `dotnet build GCraft.Launcher.slnx -c <configuración> --no-restore -m:1` y `dotnet test --solution GCraft.Launcher.slnx -c <configuración> --no-build --no-restore` con .NET 10.
+
+| Configuración | Errores de compilación | Advertencias | Pruebas correctas | Fallidas | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Debug | 0 | 0 | 242/242 | 0 | 0 |
+| Release | 0 | 0 | 242/242 | 0 | 0 |
+
+Los 18 casos añadidos cubren el catálogo firmado con campos opcionales, orígenes y nombres, HTTP 200/206/416, rangos inválidos, cancelación, reanudación con datos parciales corruptos, concurrencia, progreso, reparación de ZIP, protección de ajustes y reversión ante un fallo al aplicar. Se usaron respuestas simuladas y directorios temporales. No se repitió la conexión en juego ni se ejecutó Forge. El catálogo público de Arkeology conserva Fabric API y aún no declara los extras opcionales. La reanudación con servidores externos y los nuevos extras en juego quedan sin validación en vivo.
+
 ## 2026-12-16 · Fase 07.4 aprobada
 
 El administrador confirmó la sincronización del paquete y la entrada al servidor Arkeology con Fabric desde GCraft. Queda validado ese flujo de extremo a extremo. Forge se comprobó hasta preparar el proceso y sigue sin prueba en juego.

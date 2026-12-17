@@ -35,42 +35,14 @@ internal static class PackFiles
             .Equals(sha256, StringComparison.OrdinalIgnoreCase);
     }
 
-    internal static async Task FetchAsync(IInstallationSource source, string url, string path,
-        long size, string sha256, CancellationToken token)
+    internal static async Task CopyVerifiedAsync(string original, string destination, long size,
+        string sha256, CancellationToken token)
     {
-        var uri = new Uri(url, UriKind.Absolute);
-        if (!source.IsAllowed(uri)) throw new InvalidDataException("Origen no permitido.");
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromMinutes(4));
-        var temp = path + "." + Guid.NewGuid().ToString("N") + ".part";
-        try
-        {
-            await using var input = await source.OpenReadAsync(uri, deadline.Token);
-            await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write,
-                FileShare.None, 81920, useAsync: true))
-            {
-                byte[] buffer = new byte[81920];
-                int count;
-                long received = 0;
-                while ((count = await input.ReadAsync(buffer, deadline.Token)) != 0)
-                {
-                    if ((received += count) > size)
-                        throw new InvalidDataException("Descarga mayor de lo previsto.");
-                    await output.WriteAsync(buffer.AsMemory(0, count), deadline.Token);
-                }
-            }
-            if (!await MatchesAsync(temp, size, sha256, deadline.Token))
-                throw new InvalidDataException("Archivo de paquete incompleto o modificado.");
-            token.ThrowIfCancellationRequested();
-            File.Move(temp, path);
-        }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
-        {
-            throw new TimeoutException("Se agotó el tiempo de descarga del paquete.");
-        }
-        finally
-        {
-            if (File.Exists(temp)) File.Delete(temp);
-        }
+        Check(original);
+        await using (var input = File.OpenRead(original))
+        await using (var output = File.Open(destination, FileMode.CreateNew, FileAccess.Write))
+            await input.CopyToAsync(output, token);
+        if (!await MatchesAsync(destination, size, sha256, token))
+            throw new InvalidDataException("El archivo cambió durante la sincronización.");
     }
 }

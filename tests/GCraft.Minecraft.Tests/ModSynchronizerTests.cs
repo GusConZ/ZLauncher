@@ -76,10 +76,70 @@ public sealed class ModSynchronizerTests : IInstallationSource, IDisposable
         Assert.True(File.Exists(Path.Combine(Mods, "a.jar")));
     }
 
+    private ClientMod Config(params byte[] bytes)
+    {
+        const string url = "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/configs/client.json";
+        files[url] = bytes;
+        return new("client.json", url, bytes.Length, Convert.ToHexStringLower(SHA256.HashData(bytes)));
+    }
+
+    [Fact]
+    public async Task UpdatesDefaultsRepairsZipAndKeepsLocalChanges()
+    {
+        var zip = Mod("textures.zip", 1, 2);
+        var pack = new ClientPack("fabric", "0.20.1", [])
+        {
+            Configs = [Config(3)], ResourcePacks = [zip], ShaderPacks = [Mod("light.zip", 4)]
+        };
+        var sync = new ModSynchronizer(this);
+        Task Apply() => sync.SynchronizeAsync(root.FullName, pack, progress, Token);
+        await Apply();
+        var settings = Path.Combine(root.FullName, "config", "client.json");
+        var resource = Path.Combine(root.FullName, "resourcepacks", zip.File);
+        Assert.True(File.Exists(Path.Combine(root.FullName, "shaderpacks", "light.zip")));
+        File.WriteAllBytes(resource, [9, 9]);
+        pack = pack with { Configs = [Config(5)] };
+        await Apply();
+        Assert.Equal(files[zip.Url], File.ReadAllBytes(resource));
+        Assert.Equal(new byte[] { 5 }, File.ReadAllBytes(settings));
+        File.WriteAllText(settings, "personal");
+        pack = pack with { Configs = [Config(6)] };
+        await Apply();
+        Assert.Equal("personal", File.ReadAllText(settings));
+        Assert.Equal(5, transfers);
+    }
+
+    [Fact]
+    public async Task DoesNotClaimExistingPersonalFiles()
+    {
+        var dir = root.CreateSubdirectory("config");
+        var path = Path.Combine(dir.FullName, "client.json");
+        File.WriteAllText(path, "mine");
+        await new ModSynchronizer(this).SynchronizeAsync(root.FullName,
+            new("fabric", "0.20.1", []) { Configs = [Config(5)] }, progress, Token);
+        Assert.Equal("mine", File.ReadAllText(path));
+        Assert.Equal(0, transfers);
+    }
+
+    [Fact]
+    public async Task CommitFailureRollsBackDefaultsAndKeepsPreviousMods()
+    {
+        await Sync(Mod("previous.jar", 1));
+        Directory.CreateDirectory(Path.Combine(root.FullName, "shaderpacks", "blocked.zip"));
+        var pack = new ClientPack("fabric", "0.20.1", [Mod("next.jar", 2)])
+        {
+            Configs = [Config(3)], ShaderPacks = [Mod("blocked.zip", 4)]
+        };
+        await Assert.ThrowsAnyAsync<IOException>(() => new ModSynchronizer(this)
+            .SynchronizeAsync(root.FullName, pack, progress, Token));
+        Assert.False(File.Exists(Path.Combine(root.FullName, "config", "client.json")));
+        Assert.True(File.Exists(Path.Combine(Mods, "previous.jar")));
+    }
+
     public bool IsAllowed(Uri uri) => files.ContainsKey(uri.AbsoluteUri);
     public Task<Stream> OpenReadAsync(Uri uri, CancellationToken token)
     {
-        transfers++;
+        Interlocked.Increment(ref transfers);
         return Task.FromResult<Stream>(new MemoryStream(files[uri.AbsoluteUri]));
     }
     public void Dispose() => root.Delete(true);

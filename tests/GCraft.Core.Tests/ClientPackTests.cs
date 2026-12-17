@@ -32,6 +32,26 @@ public sealed class ClientPackTests
         Assert.Throws<InvalidDataException>(() => pack.Validate("1.21.1"));
     }
 
+    [Theory]
+    [InlineData("test.jar")]
+    [InlineData("../test.zip")]
+    [InlineData("nul.zip")]
+    [InlineData("test.exe")]
+    public void RejectsUnsafeExtraFiles(string file)
+    {
+        var item = Mod with { File = file, Url = Mod.Url.Replace(Mod.File, file) };
+        var pack = new ClientPack("fabric", "0.20.1", []) { ShaderPacks = [item] };
+        Assert.Throws<InvalidDataException>(() => pack.Validate("1.21.1"));
+    }
+
+    [Fact]
+    public void ConfigRequiresCatalogOrigin()
+    {
+        var file = Mod with { File = "test.json", Url = Mod.Url.Replace(Mod.File, "test.json") };
+        var pack = new ClientPack("fabric", "0.20.1", []) { Configs = [file] };
+        Assert.Throws<InvalidDataException>(() => pack.Validate("1.21.1"));
+    }
+
     [Fact]
     public void RejectsUntrustedOriginsOversizedDownloadsAndInvalidDigests()
     {
