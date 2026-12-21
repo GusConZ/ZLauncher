@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Net;
 using GCraft.Infrastructure.Updates;
 using Velopack;
+using Velopack.Locators;
 using Xunit;
 
 namespace GCraft.Infrastructure.Tests;
@@ -46,6 +47,40 @@ public sealed class SignedUpdateSourceTests : IDisposable
         await SignedUpdateSource.VerifyStagedAsync(root.FullName, asset, Token);
 
         Assert.Equal(Package, File.ReadAllBytes(stage));
+    }
+
+    [Theory]
+    [InlineData("0.12.1", false)]
+    [InlineData("0.12.0", true)]
+    public async Task UpdateNotifiesOnlyForANewerSignedReleaseAndWaitsBeforeDownloading(string installed, bool newer)
+    {
+        Create();
+        var packages = root.CreateSubdirectory("installed-packages").FullName;
+        var locator = new TestVelopackLocator("ZLauncher", installed, packages, root.FullName, root.FullName,
+            Path.Combine(root.FullName, "unused.exe"), channel: "win-x64");
+        var updater = new VelopackLauncherUpdater(root.FullName,
+            Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), locator);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var offered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var operation = updater.ApplyIfAvailableAsync(async token =>
+        {
+            offered.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+        }, new Progress<int>(), cancellation.Token);
+
+        if (newer)
+        {
+            Assert.Same(offered.Task, await Task.WhenAny(offered.Task, operation).WaitAsync(TimeSpan.FromSeconds(10), Token));
+            Assert.False(operation.IsCompleted);
+            cancellation.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation);
+        }
+        else
+        {
+            await operation;
+            Assert.False(offered.Task.IsCompleted);
+        }
+        Assert.Empty(Directory.EnumerateFiles(packages, "*.nupkg"));
     }
 
     [Fact]

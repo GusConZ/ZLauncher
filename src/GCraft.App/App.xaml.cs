@@ -1,10 +1,10 @@
+using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows;
-using System.Windows.Controls;
 using GCraft.App.ViewModels;
 using GCraft.App.Views;
 using GCraft.Core.Profiles;
@@ -30,7 +30,6 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        await CheckLauncherUpdateAsync();
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrEmpty(local))
         {
@@ -89,10 +88,10 @@ public partial class App : Application
         };
         var loading = model.LoadAsync();
         window.Show();
-        await loading;
+        await Task.WhenAll(loading, CheckLauncherUpdateAsync(window, model, loading));
     }
 
-    private async Task CheckLauncherUpdateAsync()
+    private async Task CheckLauncherUpdateAsync(MainWindow owner, MainWindowViewModel model, Task loading)
     {
         var metadata = typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().ToArray();
         var publicKey = metadata.SingleOrDefault(attribute => attribute.Key == "ZL.UpdatePublicKey")?.Value;
@@ -102,38 +101,12 @@ public partial class App : Application
         if (updater is null) return;
 
         var token = lifetime.Token;
-        var label = new TextBlock { Text = "Buscando actualizaciones…", Margin = new Thickness(0, 0, 0, 10) };
-        var bar = new ProgressBar { IsIndeterminate = true, Height = 6, Maximum = 100 };
-        var content = new StackPanel { Margin = new Thickness(18) };
-        content.Children.Add(label);
-        content.Children.Add(bar);
-        var window = new Window
-        {
-            Title = "Actualización de ZL", Width = 340, SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.NoResize,
-            WindowStyle = WindowStyle.None,
-            Content = new Border
-            {
-                BorderBrush = SystemColors.ActiveBorderBrush,
-                BorderThickness = new Thickness(1),
-                Child = content
-            }
-        };
-        var completed = false;
-        window.Closing += (_, args) => args.Cancel = !completed;
-        var previousShutdownMode = ShutdownMode;
-        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        UpdateWindow? update = null;
         try
         {
-            window.Show();
-            var progress = new Progress<int>(value =>
-            {
-                if (completed) return;
-                bar.IsIndeterminate = false;
-                bar.Value = value;
-                label.Text = $"Preparando actualización… {value}%";
-            });
-            await Task.Run(() => updater.ApplyIfAvailableAsync(progress, token), token);
+            var progress = new Progress<int>(value => update?.SetProgress(value));
+            await Task.Run(() => updater.ApplyIfAvailableAsync(
+                ct => Dispatcher.InvokeAsync(() => ShowUpdateAsync(ct)).Task.Unwrap(), progress, token), token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or
@@ -142,15 +115,63 @@ public partial class App : Application
             Velopack.Exceptions.AcquireLockFailedException or Velopack.Exceptions.ChecksumFailedException or
             Velopack.Exceptions.NotInstalledException)
         {
-            MessageBox.Show(window, "No se pudo verificar o preparar la actualización. Se abrirá la versión instalada.",
-                "ZL", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (update?.IsVisible == true)
+                MessageBox.Show(update, "No se pudo completar la actualización. Puedes seguir usando la versión instalada.",
+                    "ZL", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         finally
         {
-            completed = true;
-            window.Close();
-            ShutdownMode = previousShutdownMode;
+            if (update is not null)
+            {
+                update.Complete();
+                owner.IsEnabled = true;
+            }
         }
+
+        async Task ShowUpdateAsync(CancellationToken ct)
+        {
+            await loading.WaitAsync(ct);
+            await WhenIdleAsync(model, () =>
+            {
+                update = new UpdateWindow { Owner = owner };
+                owner.IsEnabled = false;
+                update.Show();
+            }, ct);
+        }
+    }
+
+    private static async Task WhenIdleAsync(MainWindowViewModel model, Action start, CancellationToken token)
+    {
+        var connection = model.Connection;
+        var catalog = model.Catalog!;
+        var installation = model.Installation!;
+        while (Busy())
+        {
+            var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            model.PropertyChanged += OnChanged;
+            connection.PropertyChanged += OnChanged;
+            catalog.PropertyChanged += OnChanged;
+            installation.PropertyChanged += OnChanged;
+            try { await idle.Task.WaitAsync(token); }
+            finally
+            {
+                model.PropertyChanged -= OnChanged;
+                connection.PropertyChanged -= OnChanged;
+                catalog.PropertyChanged -= OnChanged;
+                installation.PropertyChanged -= OnChanged;
+            }
+
+            void OnChanged(object? sender, PropertyChangedEventArgs args)
+            {
+                if (!Busy()) idle.TrySetResult();
+            }
+        }
+
+        token.ThrowIfCancellationRequested();
+        start();
+
+        bool Busy() => model.IsProfileBusy || connection.IsBusy || connection.IsGameRunning ||
+            catalog.IsBusy || installation.IsBusy;
     }
 
     private CatalogViewModel CreateCatalog(string dataRoot)

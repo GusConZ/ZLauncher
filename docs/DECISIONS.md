@@ -2,7 +2,9 @@
 
 ## Actualización automática al abrir ZL
 
-A partir de 0.15.1, la ventana de actualización muestra el progreso hasta terminar la comprobación. El límite de tiempo, la validación del índice firmado y del paquete, y la apertura de la versión instalada si falla la comprobación siguen aplicándose.
+A partir de 0.15.2, ZL consulta las actualizaciones en segundo plano mientras abre el launcher. Solo abre la ventana «Actualizando…» si encuentra una versión superior en el índice firmado. Espera a que finalicen las operaciones del launcher y a que Minecraft se cierre antes de mostrar la ventana e iniciar la descarga. La consulta y la descarga tienen plazos independientes de la espera, y el paquete se verifica antes de que Velopack reinicie ZL.
+
+Los estados de preparación del juego muestran el porcentaje de la etapa actual. La descarga usa bytes cuando conoce su total y la verificación usa el número de archivos. Las etapas sin total conservan la barra animada.
 
 ## Publicador gráfico de modpacks
 

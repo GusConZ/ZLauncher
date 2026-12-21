@@ -31,10 +31,10 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
     public MinecraftInstallation? Verified { get; private set; }
     public ICommand CancelCommand => cancel;
     public bool IsBusy => operation is not null;
-    public bool IsIndeterminate => IsBusy && progress is not { TotalBytes: > 0 };
+    public bool IsIndeterminate => IsBusy && (progress is null || InstallationDisplay.Percent(progress) is null);
     public string Status { get; private set; }
     public string ButtonText { get; private set; } = "Instalar";
-    public double Percent => progress is { TotalBytes: > 0 } p ? 100d * p.Bytes / p.TotalBytes : 0;
+    public double Percent => progress is { } p ? InstallationDisplay.Percent(p) ?? 0 : 0;
     public string Details => progress is { TotalBytes: > 0 } p
         ? $"{p.Bytes / 1048576d:N1} / {p.TotalBytes / 1048576d:N1} MiB   ·   {p.CompletedFiles:N0} / {p.TotalFiles:N0} archivos"
         : "";
@@ -59,14 +59,13 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
         operation = current;
         Verified = null;
         progress = null;
-        Status = "Validando los manifiestos oficiales…";
+        Status = "Preparando la instalación…";
         Refresh();
         var reporter = new UiProgress(value =>
         {
             if (operation != current || current.IsCancellationRequested) return;
             progress = value;
-            Status = value.TotalBytes == 0 ? "Validando los manifiestos oficiales…" :
-                value.Verifying ? "Verificando la instalación…" : "Descargando Minecraft y Java…";
+            Status = InstallationDisplay.Text(value);
             Changed();
             playProgress?.Report(value);
         });

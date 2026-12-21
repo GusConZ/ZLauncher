@@ -41,7 +41,8 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     public bool IsBusy => operation is not null;
     public CatalogResult? Current { get; private set; }
     public string Status { get; private set; }
-    public string? Notice => !IsBusy && HasServers && Current?.Origin == CatalogOrigin.Remote ? null : Status;
+    public string? Notice => IsBusy ? "Actualizando…" :
+        HasServers && Current?.Origin == CatalogOrigin.Remote ? null : Status;
     public IReadOnlyList<CatalogServer> Servers { get; private set; } = [];
     public IReadOnlyDictionary<string, ImageSource> ServerIcons { get; private set; } =
         new Dictionary<string, ImageSource>(StringComparer.Ordinal);

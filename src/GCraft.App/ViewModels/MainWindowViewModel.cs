@@ -39,6 +39,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public string Title => "ZL";
+    public string LauncherVersion { get; } = typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3) ?? "";
     public InstallationViewModel? Installation { get; init; }
     public InstanceViewModel? Instances { get; init; }
     public CatalogViewModel? Catalog { get; init; }
@@ -54,6 +55,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public ICommand CancelSignInCommand => cancel;
     public bool ShowMicrosoft => Microsoft is not null;
     public bool IsSigningIn => signIn is not null;
+    internal bool IsProfileBusy => loadingProfile || progress is not null;
     public bool HasPlayer => player is not null;
     public bool ShowPrompt => !HasPlayer && !loadingProfile;
     public bool CanEdit => ShowPrompt && progress is null && !lifetime.IsCancellationRequested;

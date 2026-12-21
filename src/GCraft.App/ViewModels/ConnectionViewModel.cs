@@ -41,6 +41,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     public bool IsGameRunning => game is not null;
     public string PlayLabel => IsBusy ? "En ejecución" : IsGameRunning ? "Detener" : "_Jugar";
     public bool CanManage => !IsBusy;
+    public int? ProgressPercent { get; private set; }
+    public bool IsProgressIndeterminate => ProgressPercent is null;
     public Task Running { get; private set; } = Task.CompletedTask;
     public string? Notice
     {
@@ -133,22 +135,12 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     {
         using var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         operation = current;
-        message = "Actualizando el catálogo…";
+        message = "Actualizando…";
         Notify();
         var progress = new InstallationViewModel.UiProgress(p =>
         {
-            if (operation != current || current.IsCancellationRequested || p.TotalFiles <= 0) return;
-            var stage = p.Stage ?? (p.Verifying ? "Verificando la instalación" :
-                p.TotalBytes > 0 ? "Descargando Minecraft y Java" : "Preparando Minecraft y Java");
-            var text = $"{stage}… {p.CompletedFiles} de {p.TotalFiles}";
-            if (p.BytesPerSecond > 0 && p.Bytes < p.TotalBytes)
-            {
-                var seconds = Math.Ceiling((p.TotalBytes - p.Bytes) / p.BytesPerSecond);
-                var speed = p.BytesPerSecond >= 1048576
-                    ? $"{p.BytesPerSecond / 1048576:N1} MiB/s" : $"{p.BytesPerSecond / 1024:N1} KiB/s";
-                text += $" · {speed} · ~{seconds:N0} s restantes";
-            }
-            SetStatus(text);
+            if (operation != current || current.IsCancellationRequested) return;
+            SetStatus(InstallationDisplay.Text(p), InstallationDisplay.Percent(p));
         });
         try
         {
@@ -177,14 +169,14 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
                     : "El servidor actualizado no se puede preparar con el perfil o la instalación actual.";
                 return;
             }
-            SetStatus("Verificando la instalación…");
+            SetStatus("Verificando…");
             if (request.Server is { Pack: not null } server)
             {
                 if ((request.Instance?.ServerId != server.Id || request.Instance?.MinecraftVersion != server.MinecraftVersion)
                     && main.Instances is { } instances)
                 {
                     creatingInstance = true;
-                    SetStatus("Preparando la instancia del modpack…");
+                    SetStatus("Preparando la instalación…");
                     await instances.PrepareForPlayAsync(server, current.Token);
                     creatingInstance = false;
                     current.Token.ThrowIfCancellationRequested();
@@ -198,7 +190,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
                 if (NeedsInstallation(request, server) && main.Installation is { } installation)
                 {
                     installing = true;
-                    SetStatus("Preparando Minecraft y Java…");
+                    SetStatus("Preparando la instalación…");
                     await installation.InstallAsync(server, progress);
                     installing = false;
                     current.Token.ThrowIfCancellationRequested();
@@ -238,6 +230,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         {
             installing = creatingInstance = refreshingCatalog = false;
             operation = null;
+            ProgressPercent = null;
             Notify();
         }
         if (game is { } launched) _ = ObserveExitAsync(launched);
@@ -283,10 +276,13 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
 
     private void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-    private void SetStatus(string text)
+    private void SetStatus(string text, int? percent = null)
     {
         message = text;
+        ProgressPercent = percent;
         Changed(nameof(Status));
+        Changed(nameof(ProgressPercent));
+        Changed(nameof(IsProgressIndeterminate));
     }
 
     private void Notify()
@@ -294,6 +290,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         Changed(nameof(Status));
         Changed(nameof(Notice));
         Changed(nameof(IsBusy));
+        Changed(nameof(ProgressPercent));
+        Changed(nameof(IsProgressIndeterminate));
         Changed(nameof(IsGameRunning));
         Changed(nameof(PlayLabel));
         Changed(nameof(CanManage));

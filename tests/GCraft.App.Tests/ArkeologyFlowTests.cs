@@ -109,20 +109,27 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
         Assert.Empty(calls);
     }
 
-    [Fact]
-    public async Task PlayStatusShowsDownloadProgressWhileInstallingMinecraft()
+    [Theory]
+    [InlineData(1, 4, 300, 1000, false, null, "Descargando… 30 %", 30)]
+    [InlineData(2154, 4366, 9, 10, true, null, "Verificando… 49 %", 49)]
+    [InlineData(0, 0, 0, 0, false, InstallationPhase.Installing, "Instalando…", null)]
+    public async Task PlayShowsTheStageAndAvailablePercentage(int files, int totalFiles, int bytes, int totalBytes,
+        bool verifying, InstallationPhase? phase, string text, int? percent)
     {
         await EnterAsync();
         block = true;
-        baseProgress = new(1, 4, 300, 1200);
+        baseProgress = new(files, totalFiles, bytes, totalBytes, verifying, Phase: phase);
         var pending = main.Connection.ConnectAsync();
         await installing.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
 
-        Assert.Equal("Descargando Minecraft y Java… 1 de 4", main.Connection.Status);
+        Assert.Equal(text, main.Connection.Status);
+        Assert.Equal(percent, main.Connection.ProgressPercent);
+        Assert.Equal(percent is null, main.Connection.IsProgressIndeterminate);
         Assert.Null(main.Connection.Notice);
         main.Connection.Cancel();
         await pending.WaitAsync(TimeSpan.FromSeconds(10), Token);
         Assert.Equal("Inicio cancelado.", main.Connection.Notice);
+        Assert.Null(main.Connection.ProgressPercent);
     }
 
     [Fact]

@@ -92,12 +92,14 @@ internal sealed class ModSynchronizer(IInstallationSource source)
                 if (!await PackFiles.MatchesAsync(path, new FileInfo(path).Length, last, token))
                     throw new IOException("La configuración cambió durante la descarga. Vuelve a intentar.");
             token.ThrowIfCancellationRequested();
-            if (swapMods || changes.Count > 0)
-                progress.Report(new(0, 1, 0, 0, Stage: "Actualizando el modpack"));
+            var applyingChanges = swapMods || changes.Count > 0;
+            if (applyingChanges)
+                progress.Report(new(0, 0, 0, 0, Stage: "Actualizando el modpack", Phase: InstallationPhase.Updating));
             Commit();
             downloads.ClearCompleted();
             var count = pack.Mods.Count + extras.Values.Sum(group => group.Count);
-            progress.Report(new(count, count, 0, 0, true, "Paquete preparado"));
+            progress.Report(new(count, count, 0, 0, true, "Paquete preparado",
+                Phase: applyingChanges ? InstallationPhase.Updating : InstallationPhase.Verifying));
         }
         finally
         {

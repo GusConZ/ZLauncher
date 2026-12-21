@@ -1,0 +1,15 @@
+<Window x:Class="GCraft.App.Views.UpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:ClassModifier="internal" Title="Actualizando ZL" Width="320" SizeToContent="Height" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="NoResize"
+        AllowsTransparency="True" Background="Transparent" FontFamily="Segoe UI">
+    <Border Background="#232529" BorderBrush="#505258" BorderThickness="1" CornerRadius="12" Padding="18">
+        <StackPanel>
+            <TextBlock x:Name="UpdateLabel" Text="Actualizando…" Foreground="#F4F4F5"
+                       FontSize="16" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+            <ProgressBar x:Name="UpdateProgress" Height="5" Maximum="100" IsIndeterminate="True" Margin="0,12,0,0"
+                         Foreground="#C7C9CE" Background="#41434A" AutomationProperties.Name="Actualización de ZL" />
+        </StackPanel>
+    </Border>
+</Window>

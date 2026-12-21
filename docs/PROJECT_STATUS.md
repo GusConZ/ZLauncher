@@ -1,12 +1,21 @@
 # Estado
 
+## Fase 15 · ZL 0.15.2 local
+
+- El launcher muestra su versión real en pequeño abajo a la izquierda. La comprobación de actualizaciones se ejecuta en segundo plano. Una versión superior abre la ventana oscura con esquinas redondeadas «Actualizando…» cuando el launcher queda libre y el juego está cerrado. Tras descargar y verificar el paquete, Velopack reinicia ZL.
+- El panel de **Jugar** conserva su ubicación y **Cancelar**. Los mensajes usan etapas breves y porcentajes cuando existe un total. Por ejemplo, 2154 de 4366 archivos aparece como «Verificando… 49 %». El catálogo también usa «Actualizando…» mientras consulta sus datos.
+- Release compiló con 0 errores y 0 advertencias. Pasaron 311 pruebas, incluidas las de progreso y detección de versiones superiores firmadas antes de descargar. Se verificaron el instalador autocontenido Windows x64, el paquete incrustado y la firma con la clave del canal de 0.15.1.
+- Instalador local `artifacts/phase15/update-0.15.2/installer/ZLauncher-win-x64-Setup.exe` (88 998 065 bytes). SHA-256: `f379185cba2a3eca9b6d2218079bd64e60b1db4abcbc9c1b24d47f2c56a7d873`. La publicación y la prueba real del salto desde 0.15.1 quedan pendientes.
+
 ## Fase 15 · ZL 0.15.1 y canal de actualización
 
 - La comprobación se inicia al abrir ZL y la ventana de progreso permanece abierta hasta que termina. Si el canal falla o supera el plazo, ZL avisa y abre la versión instalada.
 - Se preparó el instalador autocontenido x64 de **0.15.1** con destino `GusConZ/ZLauncher` y una clave de actualizaciones independiente del catálogo. Se verificaron el paquete incrustado, el repositorio y la clave pública incorporados, y la firma y el SHA-256 del paquete. La clave privada se guardó con DPAPI en una carpeta local ignorada por Git.
 - Instalador local `artifacts/phase15/update-0.15.1/installer/ZLauncher-win-x64-Setup.exe` (88 995 704 bytes). SHA-256: `efa067dd876ebdf298b673ad31cff83b5f175d8921c5723b91176b2c3a5bfb1c`. Sin firma Authenticode.
 - Release compiló con 0 errores y 0 advertencias. Pasaron 307 pruebas. La instalación de 0.15.1 y el salto real a 0.15.2 quedan pendientes.
-- Se creó el repositorio público [GusConZ/ZLauncher](https://github.com/GusConZ/ZLauncher). GitHub Actions está habilitado. Se verificó el entorno `release` con política de etiquetas `v*`, la variable `ZL_RELEASE_PUBLIC_KEY` coincidente con el canal 0.15.1 y la presencia del secreto `ZL_RELEASE_SIGNING_KEY`. El repositorio quedó vacío, sin ramas ni Releases.
+- Se configuró el entorno `release` de [GusConZ/ZLauncher](https://github.com/GusConZ/ZLauncher) para etiquetas `v*` con la clave de firma correspondiente al canal 0.15.1.
+- El commit `2f2c557` y la etiqueta `v0.15.1` se subieron a GitHub. [GitHub Actions](https://github.com/GusConZ/ZLauncher/actions/runs/50905228799) compiló, ejecutó las pruebas y generó el borrador. Se verificaron la firma del índice, el SHA-256 de los cinco adjuntos y la coincidencia del paquete incrustado en el instalador. La [Release 0.15.1](https://github.com/GusConZ/ZLauncher/releases/tag/v0.15.1) se publicó como **Latest**. SHA-256 del instalador de GitHub: `8fdc1678d95f2050bac21f6f706107511d7cbca3e9affbb495d5f61a2ac85dad`.
+- Se descargaron sin credenciales el índice, su firma y el paquete desde `/releases/latest/download/`. La firma y el SHA-256 del paquete público coincidieron con los esperados por el launcher.
 
 ## Fase 15 · Instalador beta local
 

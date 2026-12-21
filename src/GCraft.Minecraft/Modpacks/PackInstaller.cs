@@ -89,7 +89,7 @@ internal sealed class PackInstaller(IInstallationSource source, SignedRuntimeFil
             else await CopyProfileLibrariesAsync(installation.Root, libRoot, basePlan!, token);
             if (executable is { } installer && stage is not null)
             {
-                progress.Report(new(0, 1, 0, 0, false, $"Instalando {loader}"));
+                progress.Report(new(0, 0, 0, 0, Stage: $"Instalando {loader}", Phase: InstallationPhase.Installing));
                 await RunInstallerAsync(installation, stage, loader, installer.Command, token);
             }
             foreach (var lib in libraries.Where(l => l.Url.Length == 0 || l.Runtime && stage is not null))

@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>ZLauncher</AssemblyName>
+    <Version>0.15.2</Version>
     <ApplicationIcon>Assets/ZLauncher.ico</ApplicationIcon>
     <RootNamespace>GCraft.App</RootNamespace>
     <StartupObject>GCraft.App.Program</StartupObject>

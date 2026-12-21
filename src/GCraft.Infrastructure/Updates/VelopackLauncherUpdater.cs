@@ -26,7 +26,8 @@ public sealed class VelopackLauncherUpdater : ILauncherUpdater
         VelopackLocator.Current.CurrentlyInstalledVersion is not null
             ? new VelopackLauncherUpdater(folder, publicKey, VelopackLocator.Current, repository) : null;
 
-    public async Task ApplyIfAvailableAsync(IProgress<int> progress, CancellationToken token)
+    public async Task ApplyIfAvailableAsync(Func<CancellationToken, Task> updateAvailable, IProgress<int> progress,
+        CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromMinutes(2));
@@ -39,6 +40,10 @@ public sealed class VelopackLauncherUpdater : ILauncherUpdater
         var update = await manager.CheckForUpdatesAsync().ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (update is null) return;
+        deadline.CancelAfter(Timeout.InfiniteTimeSpan);
+        await updateAvailable(ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        deadline.CancelAfter(TimeSpan.FromMinutes(2));
         await manager.DownloadUpdatesAsync(update, progress.Report, ct).ConfigureAwait(false);
         await SignedUpdateSource.VerifyStagedAsync(locator.PackagesDir ??
             throw new InvalidDataException("Falta la carpeta de paquetes de Velopack."), update.TargetFullRelease, ct)
