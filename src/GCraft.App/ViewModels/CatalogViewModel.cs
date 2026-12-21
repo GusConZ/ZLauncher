@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -12,17 +13,21 @@ namespace GCraft.App.ViewModels;
 public sealed class CatalogViewModel : INotifyPropertyChanged
 {
     private readonly IServerCatalogSource? source;
+    private readonly IServerStatusSource? statusSource;
     private readonly CancellationToken lifetime;
     private readonly ActionCommand refresh;
     private readonly ActionCommand cancel;
     private CancellationTokenSource? operation;
+    private CancellationTokenSource? statusQuery;
     private CatalogServer? selected;
     private Dictionary<string, ImageSource> iconCache = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyDictionary<string, CatalogIcon> iconIndex = new Dictionary<string, CatalogIcon>();
 
-    public CatalogViewModel(IServerCatalogSource? source, CancellationToken lifetime, bool invalidConfig = false)
+    public CatalogViewModel(IServerCatalogSource? source, CancellationToken lifetime, bool invalidConfig = false,
+        IServerStatusSource? statusSource = null)
     {
         this.source = source;
+        this.statusSource = statusSource;
         Configured = source is not null || invalidConfig;
         this.lifetime = lifetime;
         refresh = new ActionCommand(() => source is not null && !IsBusy && !lifetime.IsCancellationRequested,
@@ -38,6 +43,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     public ICommand RefreshCommand => refresh;
     public ICommand CancelCommand => cancel;
     public Task Running { get; private set; } = Task.CompletedTask;
+    public Task StatusChecks { get; private set; } = Task.CompletedTask;
     public bool IsBusy => operation is not null;
     public CatalogResult? Current { get; private set; }
     public string Status { get; private set; }
@@ -46,6 +52,8 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     public IReadOnlyList<CatalogServer> Servers { get; private set; } = [];
     public IReadOnlyDictionary<string, ImageSource> ServerIcons { get; private set; } =
         new Dictionary<string, ImageSource>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, ServerStatusCard> ServerStatuses { get; private set; } =
+        new Dictionary<string, ServerStatusCard>(StringComparer.Ordinal);
     public bool HasServers => Servers.Count > 0;
 
     public CatalogServer? Selected
@@ -73,15 +81,15 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
         _ => "Vanilla"
     };
 
-    public Task RefreshAsync() => RefreshAsync(CancellationToken.None, fetchIcons: true);
+    public Task RefreshAsync() => RefreshAsync(CancellationToken.None, refreshPresentation: true);
 
-    internal Task RefreshAsync(CancellationToken token, bool fetchIcons = false)
+    internal Task RefreshAsync(CancellationToken token, bool refreshPresentation = false)
     {
         if (source is null || !refresh.CanExecute(null)) return Task.CompletedTask;
-        return Running = RunAsync(source, token, fetchIcons);
+        return Running = RunAsync(source, token, refreshPresentation);
     }
 
-    private async Task RunAsync(IServerCatalogSource service, CancellationToken token, bool fetchIcons)
+    private async Task RunAsync(IServerCatalogSource service, CancellationToken token, bool refreshPresentation)
     {
         using var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime, token);
         operation = current;
@@ -106,7 +114,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
         {
             var result = await service.LoadAsync(progress, current.Token);
             var servers = result.Catalog.Servers.Where(server => !server.IsExample()).ToArray();
-            if (fetchIcons && service is IServerIconSource iconSource)
+            if (refreshPresentation && service is IServerIconSource iconSource)
                 await LoadIconsAsync(servers, result.Origin == CatalogOrigin.Cache ? null : iconSource, current.Token);
             current.Token.ThrowIfCancellationRequested();
             Current = result;
@@ -116,6 +124,11 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
             Changed(nameof(HasServers));
             Selected = Servers.FirstOrDefault(s => s.Id == previousId) ??
                 Servers.FirstOrDefault(s => s.Id == CatalogServer.ArkeologyId) ?? Servers.FirstOrDefault();
+            if (statusSource is { } statusService)
+            {
+                BindStatusCards(servers);
+                if (refreshPresentation) StatusChecks = RefreshStatusesAsync(servers, statusService);
+            }
             Status = result.Origin switch
             {
                 CatalogOrigin.Cache => "Catálogo remoto inaccesible. Copia local verificada, posiblemente desactualizada.",
@@ -141,6 +154,54 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
         {
             operation = null;
             NotifyState();
+        }
+    }
+
+    private void BindStatusCards(CatalogServer[] servers)
+    {
+        var cards = servers.ToDictionary(server => server.Id, server =>
+            ServerStatuses.TryGetValue(server.Id, out var card) && card.Matches(server)
+                ? card : new ServerStatusCard(server), StringComparer.Ordinal);
+        ServerStatuses = cards;
+        Changed(nameof(ServerStatuses));
+    }
+
+    private async Task RefreshStatusesAsync(CatalogServer[] servers, IServerStatusSource service)
+    {
+        statusQuery?.Cancel();
+        using var cycle = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        statusQuery = cycle;
+        using var slots = new SemaphoreSlim(8);
+        var cards = ServerStatuses;
+        try
+        {
+            await Task.WhenAll(servers.Select(server => CheckAsync(server, cards[server.Id])));
+        }
+        finally
+        {
+            if (statusQuery == cycle) statusQuery = null;
+        }
+
+        async Task CheckAsync(CatalogServer server, ServerStatusCard card)
+        {
+            card.Begin();
+            ServerStatus? result = null;
+            try
+            {
+                await slots.WaitAsync(cycle.Token);
+                try { result = await service.QueryAsync(server, cycle.Token); }
+                finally { slots.Release(); }
+            }
+            catch (OperationCanceledException) when (cycle.IsCancellationRequested) { }
+            catch (Exception error) when (error is IOException or InvalidDataException or SocketException or
+                TimeoutException or OperationCanceledException)
+            {
+                result = new(ServerAvailability.NoResponse);
+            }
+            finally
+            {
+                if (statusQuery == cycle) card.Complete(cycle.IsCancellationRequested ? null : result);
+            }
         }
     }
 

@@ -13,10 +13,12 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhen" />
         <views:ServerIconConverter x:Key="ServerIcon" />
+        <views:ServerStatusConverter x:Key="ServerStatus" />
         <SolidColorBrush x:Key="Surface" Color="#232529" />
         <SolidColorBrush x:Key="Outline" Color="#505258" />
         <SolidColorBrush x:Key="Text" Color="#F4F4F5" />
         <SolidColorBrush x:Key="MutedText" Color="#C9CBD0" />
+        <SolidColorBrush x:Key="ServerOnlineText" Color="#A6E4B7" />
         <SolidColorBrush x:Key="StatusText" Color="#DBDCE0" />
         <SolidColorBrush x:Key="ButtonSurface" Color="#34363B" />
         <SolidColorBrush x:Key="InputSurface" Color="#2E3034" />
@@ -101,7 +103,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="36" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <DockPanel Background="{StaticResource Caption}" LastChildFill="False">
             <Image Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}" Width="18" Height="18"
@@ -178,7 +179,8 @@
                 </Grid.RowDefinitions>
 
 
-                <Border Grid.Row="1" VerticalAlignment="Bottom" Style="{StaticResource Section}" Padding="10">
+                <Border Grid.Row="1" VerticalAlignment="Bottom" Style="{StaticResource Section}" Padding="10"
+                        Margin="0,0,0,9">
                     <StackPanel>
                         <TextBlock Text="{Binding PlayerName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                    Margin="2,0,0,7" />
@@ -294,30 +296,32 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                            <TextBlock Text="{Binding MinecraftVersion}" Foreground="{DynamicResource MutedText}" FontSize="13" />
-                                            <TextBlock Foreground="{DynamicResource MutedText}" FontSize="13">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Text" Value="" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding Pack.Loader}" Value="fabric">
-                                                                <Setter Property="Text" Value=" · Fabric" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding Pack.Loader}" Value="forge">
-                                                                <Setter Property="Text" Value=" · Forge" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding Pack.Loader}" Value="neoforge">
-                                                                <Setter Property="Text" Value=" · NeoForge" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding Pack.Loader}" Value="vanilla">
-                                                                <Setter Property="Text" Value=" · Vanilla" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </StackPanel>
+                                        <ContentControl Margin="0,2,0,0" Focusable="False">
+                                            <ContentControl.Content>
+                                                <MultiBinding Converter="{StaticResource ServerStatus}" Mode="OneWay">
+                                                    <Binding Path="Id" />
+                                                    <Binding Path="DataContext.Catalog.ServerStatuses"
+                                                             RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                </MultiBinding>
+                                            </ContentControl.Content>
+                                            <ContentControl.ContentTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" FontSize="13"
+                                                               AutomationProperties.LiveSetting="Polite">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{StaticResource ServerOnlineText}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </ContentControl.ContentTemplate>
+                                        </ContentControl>
                                     </StackPanel>
                                 </DockPanel>
                             </DataTemplate>
@@ -360,9 +364,10 @@
                 </Grid>
             </Grid>
         </Grid>
-        <Border Grid.Row="2" HorizontalAlignment="Left" Margin="18,0,0,6" Padding="6,1"
+        <Border Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Margin="18,0,0,6" Padding="6,1"
                 Background="#D4232529" CornerRadius="4" IsHitTestVisible="False">
-            <TextBlock Text="{Binding LauncherVersion, StringFormat='ZL {0}'}" FontSize="11"
+            <TextBlock Text="{Binding LauncherVersion, StringFormat='v{0}'}" FontSize="11"
                        Foreground="#E0E1E3" />
         </Border>
     </Grid>

@@ -266,6 +266,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
 
     private void InputChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (sender == main.Catalog && args.PropertyName == nameof(CatalogViewModel.ServerStatuses)) return;
         if (sender == main.Catalog) main.LocalProfiles?.Bind(main.Catalog?.Current);
         if (refreshingCatalog && sender == main.Catalog) return;
         if ((creatingInstance && sender == main.Instances) || (installing && sender == main.Installation)) return;

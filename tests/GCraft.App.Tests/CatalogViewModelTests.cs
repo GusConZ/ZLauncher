@@ -98,6 +98,49 @@ public sealed class CatalogViewModelTests
     }
 
     [Fact]
+    public async Task RefreshChecksServerStatusInBackgroundOnceAndKeepsTheCurrentEndpoint()
+    {
+        var catalog = new Source();
+        var source = new PendingStatusSource();
+        var model = new CatalogViewModel(catalog, Token, statusSource: source);
+
+        await model.RefreshAsync();
+        Assert.False(model.IsBusy);
+        Assert.Equal(2, source.Requests.Count);
+        var oldCard = model.ServerStatuses[North.Id];
+        Assert.Equal("Consultando…", oldCard.Label);
+        source.Response.SetResult(new(ServerAvailability.Online, 2, 10));
+        await model.StatusChecks.WaitAsync(Token);
+        Assert.Equal("En línea · 2/10", oldCard.Label);
+        Assert.True(oldCard.IsOnline);
+
+        var changed = North with { Port = 25566 };
+        catalog.Result = new(new ServerCatalog([changed]), CatalogOrigin.Remote);
+        source.Response = new();
+        await model.RefreshAsync();
+        Assert.Equal(new[] { North, South, changed }, source.Requests);
+        var card = model.ServerStatuses[North.Id];
+        Assert.NotSame(oldCard, card);
+        Assert.Equal("Consultando…", card.Label);
+        source.Response.SetResult(new(ServerAvailability.Offline));
+        await model.StatusChecks.WaitAsync(Token);
+        Assert.Equal("Desconectado", card.Label);
+        Assert.False(card.IsOnline);
+    }
+
+    private sealed class PendingStatusSource : IServerStatusSource
+    {
+        public List<CatalogServer> Requests { get; } = [];
+        public TaskCompletionSource<ServerStatus> Response { get; set; } = new();
+
+        public Task<ServerStatus> QueryAsync(CatalogServer server, CancellationToken token)
+        {
+            Requests.Add(server);
+            return Response.Task.WaitAsync(token);
+        }
+    }
+
+    [Fact]
     public async Task RefreshShowsOnlyAvailableIconsAndReusesUnchangedImages()
     {
         var image = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 0, 255 }, 4);

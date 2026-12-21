@@ -1,11 +1,18 @@
 # Estado
 
-## Fase 15 · ZL 0.15.2 local
+## Fase 15 · ZL 0.15.3
+
+- La etiqueta `v0.15.3` está sobre el mismo fondo de la ventana. La tarjeta del usuario deja espacio a la izquierda sobre la etiqueta y la imagen llega al borde inferior.
+- Las tarjetas muestran el estado y, cuando Minecraft Java informa ambas cifras, los jugadores y plazas. La consulta se realiza en segundo plano al cargar y al pulsar **Actualizar**, sin agregar una consulta al flujo de **Jugar**. El catálogo conserva los datos de versión y cargador.
+- Las pruebas de los ajustes cubren el protocolo de estado, los contadores opcionales y la consulta en segundo plano. Arkeology no respondió a la consulta desde esta PC. El estado «En línea» y el contador se verificaron con un servidor local simulado.
+
+## Fase 15 · ZL 0.15.2 publicada
 
 - El launcher muestra su versión real en pequeño abajo a la izquierda. La comprobación de actualizaciones se ejecuta en segundo plano. Una versión superior abre la ventana oscura con esquinas redondeadas «Actualizando…» cuando el launcher queda libre y el juego está cerrado. Tras descargar y verificar el paquete, Velopack reinicia ZL.
 - El panel de **Jugar** conserva su ubicación y **Cancelar**. Los mensajes usan etapas breves y porcentajes cuando existe un total. Por ejemplo, 2154 de 4366 archivos aparece como «Verificando… 49 %». El catálogo también usa «Actualizando…» mientras consulta sus datos.
 - Release compiló con 0 errores y 0 advertencias. Pasaron 311 pruebas, incluidas las de progreso y detección de versiones superiores firmadas antes de descargar. Se verificaron el instalador autocontenido Windows x64, el paquete incrustado y la firma con la clave del canal de 0.15.1.
-- Instalador local `artifacts/phase15/update-0.15.2/installer/ZLauncher-win-x64-Setup.exe` (88 998 065 bytes). SHA-256: `f379185cba2a3eca9b6d2218079bd64e60b1db4abcbc9c1b24d47f2c56a7d873`. La publicación y la prueba real del salto desde 0.15.1 quedan pendientes.
+- El commit `c8d9a61` y la etiqueta `v0.15.2` se subieron a GitHub. [CI](https://github.com/GusConZ/ZLauncher/actions/runs/50912464399) compiló y ejecutó las pruebas. Se canceló [la ejecución de empaquetado](https://github.com/GusConZ/ZLauncher/actions/runs/50912493423) mientras seguía en la preparación de .NET. Se publicaron los paquetes locales ya compilados, firmados y verificados.
+- La [Release 0.15.2](https://github.com/GusConZ/ZLauncher/releases/tag/v0.15.2) quedó marcada como **Latest**. El SHA-256 del instalador publicado es `f379185cba2a3eca9b6d2218079bd64e60b1db4abcbc9c1b24d47f2c56a7d873` (88 998 065 bytes). Desde el canal público se descargaron el índice firmado y el paquete completo y se confirmó su integridad. Se comprobó que esta PC tenía instalada la 0.15.1 antes de publicar y el usuario confirmó que se actualizó a la 0.15.2.
 
 ## Fase 15 · ZL 0.15.1 y canal de actualización
 

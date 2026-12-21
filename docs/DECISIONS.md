@@ -1,5 +1,9 @@
 # Decisiones
 
+## Estado de los servidores
+
+Después de validar el catálogo, ZL consulta en segundo plano el estado de Minecraft Java en el host y puerto publicados. Hay una consulta por servidor al cargar la lista y una al pulsar **Actualizar**. La consulta es informativa y queda separada de la acción **Jugar**. El servidor puede informar sus jugadores y plazas. Una respuesta de apagado o una conexión rechazada se muestra como «Desconectado». Un fallo de red, una respuesta inválida o un vencimiento del plazo se muestra como «Sin respuesta».
+
 ## Actualización automática al abrir ZL
 
 A partir de 0.15.2, ZL consulta las actualizaciones en segundo plano mientras abre el launcher. Solo abre la ventana «Actualizando…» si encuentra una versión superior en el índice firmado. Espera a que finalicen las operaciones del launcher y a que Minecraft se cierre antes de mostrar la ventana e iniciar la descarga. La consulta y la descarga tienen plazos independientes de la espera, y el paquete se verifica antes de que Velopack reinicie ZL.

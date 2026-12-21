@@ -188,7 +188,7 @@ public partial class App : Application
             if (key != RemoteServerCatalog.PublisherKey)
                 throw new InvalidDataException("Clave de editor no reconocida.");
             catalogSource = new RemoteServerCatalog(dataRoot, url ?? "", key);
-            return new CatalogViewModel(catalogSource, lifetime.Token);
+            return new CatalogViewModel(catalogSource, lifetime.Token, statusSource: new MinecraftServerStatusSource());
         }
         catch (InvalidDataException)
         {
