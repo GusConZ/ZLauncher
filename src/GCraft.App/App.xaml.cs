@@ -51,15 +51,16 @@ public partial class App : Application
         var manager = new InstanceManager(new JsonInstanceStore(dataRoot));
         var instances = new InstanceViewModel(manager, lifetime.Token);
         source = new MojangFileSource(Path.Combine(dataRoot, "objects"));
-        var installer = new Vanilla1211Installer(dataRoot, source);
+        var profiles = new SignedRuntimeFiles(packSource, RemoteServerCatalog.PublisherKey);
+        var installer = new Vanilla1211Installer(dataRoot, source, profiles);
         var installation = new InstallationViewModel(installer, lifetime.Token);
         var catalog = CreateCatalog(dataRoot);
-        var arkeology = new ArkeologyProfile();
-        var accounts = PlayerAccounts.Create(showMicrosoft: false, clientId: null, local: new ArkeologySessions(arkeology));
-        var service = new DirectConnectionService(manager, installer, accounts, accounts, packSource);
+        var localProfiles = new CatalogLocalProfiles();
+        var accounts = PlayerAccounts.Create(showMicrosoft: false, clientId: null, local: new CatalogLocalSessions(localProfiles));
+        var service = new DirectConnectionService(manager, installer, accounts, accounts, packSource, profiles);
         var model = new MainWindowViewModel(store, accounts, lifetime.Token, service)
         {
-            Arkeology = arkeology,
+            LocalProfiles = localProfiles,
             Installation = installation,
             Instances = instances,
             Catalog = catalog
@@ -83,7 +84,7 @@ public partial class App : Application
         };
         window.Closed += (_, _) =>
         {
-            arkeology.Select(null);
+            localProfiles.Select(null);
             accounts.SignOut();
         };
         var loading = model.LoadAsync();

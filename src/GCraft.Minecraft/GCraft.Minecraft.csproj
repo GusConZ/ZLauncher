@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <EmbeddedResource Include="Installation/Vanilla1211.sha256" />
+    <InternalsVisibleTo Include="PublicarModpack" />
+    <EmbeddedResource Include="Installation/Vanilla*.sha256" />
     <EmbeddedResource Include="Modpacks/*.json" />
     <ProjectReference Include="../GCraft.Core/GCraft.Core.csproj" />
     <PackageReference Include="CmlLib.Core" Version="4.1.0" />

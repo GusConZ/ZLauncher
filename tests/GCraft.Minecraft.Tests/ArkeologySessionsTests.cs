@@ -8,10 +8,36 @@ namespace GCraft.Minecraft.Tests;
 public sealed class ArkeologySessionsTests
 {
     [Fact]
+    public void AdditionalServerMustOptInAndCanRevokeLocalAuthorization()
+    {
+        var policy = new CatalogLocalProfiles();
+        var accounts = new CatalogLocalSessions(policy);
+        Assert.True(LocalProfileName.TryCreate("Prueba", out var name));
+        policy.Select(name);
+        var profile = LocalProfile.CreateIfAllowed(name, accounts)!;
+        var server = new CatalogServer("otra-zona", "Otra zona", "zona.test", 25565, "1.21.1")
+            { Pack = new("vanilla", null, []) { UseReleaseAssets = true } };
+        policy.Bind(new(new ServerCatalog([server]), CatalogOrigin.Remote));
+        Assert.Null(accounts.GetAuthorizedSession(profile, server));
+
+        var allowed = server with { AllowLocalProfiles = true };
+        policy.Bind(new(new ServerCatalog([allowed]), CatalogOrigin.RemoteWithoutCache));
+        Assert.NotNull(accounts.GetAuthorizedSession(profile, allowed));
+        Assert.Null(accounts.GetAuthorizedSession(profile, allowed with { Port = 25566 }));
+
+        policy.Bind(new(new ServerCatalog([allowed]), CatalogOrigin.Cache));
+        Assert.Null(accounts.GetAuthorizedSession(profile, allowed));
+        var disabled = allowed with { AllowLocalProfiles = false };
+        policy.Bind(new(new ServerCatalog([disabled]), CatalogOrigin.Remote));
+        Assert.Null(accounts.GetAuthorizedSession(profile, allowed));
+        Assert.Null(accounts.GetAuthorizedSession(profile, disabled));
+    }
+
+    [Fact]
     public void OnlyTheConfirmedPlayerAndVerifiedDestinationAreAccepted()
     {
-        var selection = new ArkeologyProfile();
-        var accounts = PlayerAccounts.Create(false, null, new ArkeologySessions(selection));
+        var selection = new CatalogLocalProfiles();
+        var accounts = PlayerAccounts.Create(false, null, new CatalogLocalSessions(selection));
         Assert.Null(accounts.Microsoft);
         Assert.True(LocalProfileName.TryCreate("Player_42", out var player));
         Assert.False(accounts.Allows(player));

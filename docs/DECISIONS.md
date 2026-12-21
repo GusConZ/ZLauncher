@@ -1,5 +1,39 @@
 # Decisiones
 
+## Publicador gráfico de modpacks
+
+`PublicarModpack.exe` usa la carpeta donde se ejecuta o la instancia que seleccione el editor. Guarda el ID del servidor en `.zlauncher-publisher.json` dentro de esa carpeta. Omite ese archivo, el propio ejecutable y las rutas de `.zlauncherignore`. `icon.png` se prepara para el índice firmado de iconos como recurso del servidor.
+
+La vista previa crea ZIP deterministas y comprueba el catálogo firmado. Los archivos iguales reutilizan sus URL en Releases. El EXE usa Git y GitHub CLI ya autenticado, y firma con la clave DPAPI existente sin exportarla. Solo la acción **Publicar** crea la Release y sube el commit. Antes de subirlo, comprueba que la rama remota siga en la revisión usada en la vista previa.
+
+## Iconos de servidores
+
+ZL consulta `server-icons.json` y `server-icons.json.sig` junto al catálogo al cargar o pulsar **Actualizar**. El índice opcional usa la misma clave pública que el catálogo. `catalog.json` conserva su formato para las versiones anteriores del launcher.
+
+Cada clave de `icons` corresponde al ID de un servidor. La entrada declara `url`, `size` en bytes y `sha256`. Los PNG y JPG se alojan en `servers/<id>/icon.png` o `servers/<id>/icon.jpg` de `GCraft.Catalog`. ZL verifica la firma del índice, la ruta, el tamaño y el hash, y admite imágenes de hasta 256 KiB y 512 × 512 píxeles. La tarjeta sigue disponible si falta la imagen.
+
+## Perfiles locales y Releases por servidor
+
+El catálogo firmado habilita el modo local por servidor con `allowLocalProfiles`. La sesión local exige la entrada exacta del catálogo verificado en línea. Arkeology conserva la autorización de catálogos anteriores cuando el campo está ausente. Un valor explícito `false` revoca la autorización.
+
+Las Releases usan etiquetas `<id-del-servidor>-<id-de-publicación>`. Las URL firmadas deben pertenecer al mismo servidor, a la categoría y al SHA-256 declarados. El publicador selecciona la entrada mediante `-ServerId`. Las instancias siguen identificándose por servidor y versión.
+
+## Perfiles externos firmados para Minecraft 1.21.11 y 26.2
+
+El catálogo contiene referencias por SHA-256 a la instalación y al cargador. Los perfiles se firman con el ancla del catálogo y se sirven como archivos de contenido fijo en `profiles/` del repositorio permitido. Se conservan los inventarios integrados para los perfiles anteriores. Una versión nueva del cargador puede distribuirse con su propio perfil si usa una receta soportada.
+
+ZL permite los orígenes oficiales de objetos y bibliotecas. Las recetas de Forge y NeoForge fijan los argumentos del instalador offline y exigen las huellas de sus salidas. El perfil de arranque solo admite clases, rutas de módulos y parámetros propios de cada cargador. El directorio de bibliotecas del cargador externo se identifica por la huella de su perfil.
+
+## Perfiles de ejecución seleccionados desde el catálogo
+
+El catálogo selecciona una combinación de Minecraft y cargador mediante identificadores. Los perfiles admitidos tienen inventarios SHA-256 integrados. El catálogo no proporciona URL de instaladores, argumentos JVM ni clases de arranque. Vanilla 1.21.1 mantiene su inventario firmado original. Vanilla 1.21 reutiliza los hashes comunes y añade el inventario de objetos que cambian. Forge y NeoForge usan instaladores oficiales fijados por SHA-256 en staging. Las instancias se vinculan al servidor y a la versión de Minecraft.
+
+## ZIP de distribución para modpacks
+
+Los catálogos de Releases pueden declarar `pack.bundles`. Cada entrada fija el origen, tamaño y SHA-256 del ZIP. El publicador genera archivos estables por grupo, con rutas relativas a la instancia y marcas de tiempo fijas para reutilizar el enlace si el contenido sigue igual. Los JAR de mods y los ZIP de recursos o shaders se conservan como archivos individuales.
+
+El sincronizador verifica y extrae en staging, y lleva los archivos extraídos al mismo proceso de respaldo y aplicación que usa para los extras individuales. El número de entradas extraídas tiene su propio límite, separado de los archivos que identifica el catálogo.
+
 ## Fase 13 · Compilación continua y borradores de Release
 
 - CI compila y prueba en Windows con .NET 10.0.403. El empaquetado de releases solo se inicia manualmente desde etiquetas estables sobre la rama predeterminada y usa un entorno de firma. Un trabajo separado obtiene los entregables y crea el borrador con permiso de escritura. La publicación del borrador es manual.

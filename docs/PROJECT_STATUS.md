@@ -1,5 +1,81 @@
 # Estado
 
+## Fase 15 · Instalador beta local
+
+- Se preparó ZL **0.15.0** para Windows x64 con .NET autocontenido y Velopack 1.2.161. El instalador se entrega como `artifacts/phase15/beta/ZLauncher-win-x64-Setup.exe` (88 995 702 bytes). SHA-256: `7749f088b971ba78728328d01bdd222b211b10c0d19dd081b94c55514029e11a`.
+- Se comprobó que el instalador contiene exactamente el paquete generado, que ZLauncher y el runtime son x64, y que el paquete coincide con el índice firmado localmente. El instalador carece de firma Authenticode y el canal de actualización de GitHub no se configuró para esta beta.
+- La solución compiló en Release con 0 errores y 0 advertencias. Pasaron las 307 pruebas. Se verificó el instalador sin ejecutarlo. La Fase 15 queda abierta para una prueba de instalación limpia en otra PC y la validación en juego.
+
+## PublicarModpack.exe
+
+- Se añadió un publicador WPF para Windows x64. Usa la carpeta del ejecutable o una instancia elegida, guarda el servidor seleccionado por instancia y respeta `.zlauncherignore`. Permite agregar un servidor, preparar una vista previa y preparar `icon.png` para el índice de iconos firmado.
+- El EXE reutiliza archivos sin cambios, prepara los ZIP en staging y firma con el almacén DPAPI existente. Usa Git y GitHub CLI sin invocar PowerShell. La publicación real queda pendiente de prueba. No se subieron archivos ni se cambió el catálogo público.
+- La solución compiló en Release con 0 errores y 0 advertencias. Pasaron 307 pruebas, incluidas las de Fabric y Vanilla, selección por instancia, exclusiones, firma, icono y detección de cambios. El paquete de un solo archivo se entrega en `artifacts/PublicarModpack/PublicarModpack.exe`.
+
+## Ajustes de Jugar e iconos
+
+- Se ocultó el aviso «Actualiza el catálogo en línea antes de jugar» debajo de **Jugar**. El botón sigue verificando el catálogo y el resto de los avisos y el progreso conservan su ubicación.
+- Los iconos de servidores son cuadrados con esquinas redondeadas. Se restauró el diseño original del botón **Salir** del perfil.
+- Release compiló en la ruta original con 0 errores y 0 advertencias. Pasaron las 304 pruebas.
+
+## Iconos remotos de servidores
+
+- **Actualizar** consulta el índice firmado de iconos y muestra cada imagen disponible junto al nombre del servidor. Una imagen ausente o inválida deja la tarjeta disponible. **Jugar** conserva su flujo de verificación y lanzamiento.
+- El JPG de Arkeology y su índice firmado se publicaron en `GusConZ/GCraft.Catalog` en el commit `5c22ca2`. Se verificaron por HTTPS la firma, el tamaño de 90 269 bytes y el SHA-256 tanto desde el commit como desde `main`. El catálogo principal conserva su formato.
+- Release compiló en la ruta original con 0 errores y 0 advertencias. Pasaron las 304 pruebas, incluidas las comprobaciones de integridad, carga de imagen, reutilización en memoria y disponibilidad de la tarjeta si falla el icono.
+
+## Estado de descarga en la interfaz
+
+- Se restauró la ubicación original de los controles y los mensajes. El catálogo muestra su estado debajo de la lista de servidores. El panel de preparación del juego conserva la barra de progreso y el botón **Cancelar**, e indica si ZL verifica los archivos, descarga Minecraft y Java, descarga el modpack o aplica sus cambios. El panel se oculta al abrir el juego.
+- Con la posición original restaurada, Release compiló en la ruta original con 0 errores y 0 advertencias y pasaron las 301 pruebas. La prueba de progreso comprueba que el mensaje de la descarga inicial se muestra en el panel de preparación.
+
+## Perfil local y modpacks de Releases para varios servidores
+
+- **Jugar** permite una sesión local en servidores autorizados mediante `allowLocalProfiles` en el catálogo firmado y verificado en línea. Arkeology conserva su configuración anterior. Un valor explícito `false` revoca la autorización. ZL mantiene una instancia por servidor y versión de Minecraft, y añade el destino elegido al `servers.dat` de esa instancia.
+- El publicador acepta `-ServerId` y `-AllowLocalProfiles`. Los archivos de Releases incluyen el ID del servidor en su etiqueta y ZL rechaza una URL que pertenezca al modpack de otro servidor. La vista previa firmada del servidor ficticio `otra-zona` preparó una Release propia y conservó la entrada de Arkeology. La vista previa de PruebaArk devolvió «Sin cambios».
+- Release compiló en la ruta original con **0 errores y 0 advertencias**. Pasaron **300 pruebas**, incluidas las de autorización, revocación, instancias separadas y verificación del catálogo. No se publicó un servidor nuevo ni se abrió Minecraft para esta comprobación.
+
+## Perfiles firmados para Minecraft 1.21.11 y 26.2
+
+- ZL admite referencias desde el catálogo firmado a un inventario de instalación y, cuando corresponde, a un perfil de cargador firmado. Comprueba SHA-256, firma del editor, versión, Java, orígenes de archivos y argumentos de lanzamiento antes de usar el perfil. Arkeology conserva el flujo integrado de Minecraft 1.21.1 con Fabric.
+- Se prepararon ocho perfiles en `artifacts/remote-runtime-profiles/profiles/`. Minecraft 1.21.11 usa Java 21 y ofrece Vanilla, Fabric 0.20.1, Forge 61.2.1 y NeoForge 21.11.48. Minecraft 26.2 usa Java 25 y ofrece Vanilla, Fabric 0.20.1, Forge 65.1.0 y NeoForge 26.2.0.95. El índice local contiene las URL de los perfiles iniciales.
+- Los cuatro instaladores oficiales de Forge y NeoForge terminaron offline en `artifacts/`. Se fijaron sus salidas verificadas en los inventarios. Una segunda comprobación, a través del instalador y el preparador de ZL, verificó 5074 archivos de 1.21.11, 5562 archivos de 26.2 y construyó los ocho procesos de arranque con sus perfiles firmados, sin abrir Minecraft. El publicador aceptó una vista previa con Minecraft 26.2 y NeoForge que incluía las referencias firmadas.
+- Release compiló con **0 errores y 0 advertencias** en `src/GCraft.App/bin/Release/net10.0-windows/ZLauncher.exe`. Pasaron **297 pruebas**. No se publicó ningún perfil ni catálogo en GitHub.
+
+## Selección de Minecraft y cargador desde el catálogo
+
+- El catálogo elige el perfil de ejecución. ZL admite Vanilla para Minecraft 1.21 y 1.21.1, y Minecraft 1.21.1 con Fabric 0.20.1, Forge 52.1.20 o NeoForge 21.1.209. Los perfiles disponen de inventarios fijados. Si el servidor cambia de versión de Minecraft, ZL conserva su instancia anterior y activa una de la versión nueva.
+- El publicador conserva el perfil vigente por defecto. Permite indicar las versiones explícitamente o importar los componentes de `mmc-pack.json` con `-ReadRuntime`. La preparación local comprobó los cuatro tipos de perfil. PruebaArk, con la copia del catálogo publicado en `b6430e8`, devolvió «Sin cambios respecto al catálogo firmado».
+- Release compiló con **0 errores y 0 advertencias** en `src/GCraft.App/bin/Release/net10.0-windows/ZLauncher.exe`. Pasaron **295 pruebas**. Una integración local instaló 4366 archivos de Vanilla 1.21 desde objetos oficiales, verificó el manifiesto y construyó el proceso de conexión directa sin iniciarlo. Se verificó el SHA-256 oficial del instalador de NeoForge. El preparador de ZL ejecutó la instalación offline en una ubicación de prueba, verificó las bibliotecas resultantes y construyó el proceso de arranque. No se abrió Minecraft ni se publicaron cambios.
+
+## Arkeology · ZIP de distribución para modpacks
+
+- El publicador recorre `minecraft` con las reglas de `.zlauncherignore`. Mantiene los JAR de `mods` y los ZIP de recursos y shaders como descargas individuales. Agrupa los demás archivos admitidos por carpeta, incluida la raíz. El catálogo fija las rutas de descarga, tamaños y SHA-256 de los ZIP, y se firma con la clave existente.
+- ZL comprueba los ZIP y los extrae en staging. Conserva las rutas relativas, admite extras de raíz como `TrashSlotSaveState.json` y rechaza rutas que salgan de la instancia, enlaces, archivos ejecutables y colisiones. Se mantienen los respaldos y las preferencias locales editadas, salvo `options.txt` cuando el editor publica una versión distinta de ese archivo. El contenido extraído tiene un límite separado de las descargas del catálogo.
+- La prueba local del script preparó 302 archivos en tres ZIP y un JAR individual. Una repetición sin cambios no preparó otra publicación. Al modificar un archivo de configuración, solo preparó un ZIP nuevo. La vista previa de PruebaArk usó una copia del catálogo publicado por el usuario en `817bffb` y preparó dos ZIP. Reutilizó los enlaces de los cuatro mods, el paquete de recursos y el shader.
+- Release compiló con 0 errores y 0 advertencias en `src/GCraft.App/bin/Release/net10.0-windows/ZLauncher.exe`. Pasaron **291 pruebas**. Entre ellas hay pruebas del catálogo firmado actual y anterior, instalación y actualización de más de 256 archivos, conservación de archivos editados y rechazo de rutas inseguras. Se conservan las versiones de Minecraft y los cargadores admitidos.
+- Las verificaciones de publicación se hicieron en modo de preparación local. Esta entrega no creó Releases ni actualizó GitHub.
+
+## Arkeology · Distribución desde GitHub Releases
+
+- El script recorre el directorio `minecraft` completo con reglas de `.zlauncherignore` y detiene la preparación si quedan archivos que ZL no instala. El manifiesto puede incluir `options.txt` en la raíz y conserva los espacios en nombres de archivos de Releases. La preparación sin publicación de PruebaArk produjo 13 entradas: 4 mods, 6 configuraciones, un paquete de recursos, un shader y `options.txt`. Release compiló en la ruta original con 0 errores y 0 advertencias y pasaron 281 pruebas.
+- El inventario de Releases admite configuraciones anidadas y JSON5. La preparación local desde Fabulously Optimized en ElyPrism verificó las 62 rutas de `config`, incluidas 57 en subcarpetas y tres JSON5. El catálogo enlaza 40 archivos de contenido distinto. Release volvió a compilar con 0 errores y 0 advertencias y pasaron 279 pruebas. La preparación no publicó archivos.
+- ZL admite un inventario firmado de Arkeology con todos sus archivos en Releases de `GusConZ/GCraft.Catalog`. Los enlaces identifican una etiqueta fija y el repositorio y la categoría del archivo. La descarga mantiene los límites de tamaño, la comprobación SHA-256, la reanudación y la lista de redirecciones de GitHub permitidas.
+- `tools/Publish-Arkeology.ps1` prepara el inventario a partir de la selección completa de archivos de una instancia local. Firma con la clave existente, reutiliza los enlaces de archivos intactos y prepara binarios solo para los archivos nuevos o modificados. La publicación se ejecuta únicamente con `-Publish`. El comando y las extensiones admitidas figuran en el [README](../README.md#publicar-arkeology-desde-una-instancia-de-pruebas).
+- El inventario de Releases sincroniza los TXT de shaders. Al retirar extras del catálogo, el launcher mueve al respaldo los archivos que instaló y siguen intactos. Mantiene los archivos personales y los ajustes editados.
+- Release compiló en `src/GCraft.App/bin/Release/net10.0-windows/ZLauncher.exe` con 0 errores y 0 advertencias. Pasaron 277 pruebas, incluidas las de redirección, reanudación, actualización y retirada. La preparación local verificó la migración desde el catálogo anterior, la firma, una repetición sin cambios, una modificación con un solo archivo y una retirada sin binarios nuevos.
+- El usuario publicó PruebaArk con el formato de archivos individuales en el commit `817bffb` de `GCraft.Catalog`. La Fase 15 sigue pendiente.
+
+## 2026-12-17 · Fase 14 · Seguridad y optimización
+
+Los ajustes de paquetes de recursos quedaron en el commit local `ec75176`. La Fase 14 está en `codex/fase-14` y queda pendiente de aprobación.
+
+- Velopack rechaza índices firmados con campos duplicados, incluso si solo varían las mayúsculas. Cada paquete completo debe llevar el nombre que corresponde a su versión firmada y al canal `win-x64`. La lista de paquetes se habilita tras validar el índice completo. Se mantienen la verificación SHA-256 y la comprobación del paquete preparado antes de aplicarlo.
+- ZL solicita el catálogo y su firma en paralelo con el mismo plazo de descarga. La verificación sigue precediendo al uso o almacenamiento del catálogo. Una prueba de regresión mantiene pendiente la respuesta del catálogo hasta que llega la petición de firma y comprueba que la carga finaliza. Se verificaron también la cancelación, el uso de caché ante un fallo de transporte y el rechazo de una firma alterada. La mejora se comprobó como concurrencia de peticiones, sin medir tiempos contra GitHub.
+- Se documentó el procedimiento de rotación independiente de claves del catálogo y del actualizador en [SECURITY.md](SECURITY.md). La verificación de esta fase se hizo con pruebas automatizadas. Sigue pendiente probar una transición real cuando se programe una rotación.
+- Release generó `src/GCraft.App/bin/Release/net10.0-windows/ZLauncher.exe` con **0 errores y 0 advertencias**. La suite Release pasó **271 pruebas**, con 0 fallos y 0 omisiones. La revisión de dependencias directas y transitivas con `dotnet list GCraft.Launcher.slnx package --vulnerable --include-transitive --no-restore` no devolvió avisos en los orígenes configurados para ninguno de los ocho proyectos.
+- Los cambios de esta fase quedaron locales. La Fase 15 permanece pendiente.
+
 ## Paquetes de recursos de Arkeology desde GitHub
 
 Con autorización del usuario, se publicaron las carpetas de Arkeology, el ZIP de prueba y el catálogo firmado en [GCraft.Catalog, commit 99a637f](https://github.com/GusConZ/GCraft.Catalog/commit/99a637fb48b722344c95fb4f66d4f86c723ee26a). La prueba WPF pulsó **Jugar** con el catálogo público de `main` y una instancia nueva de Fabric en `artifacts/`. El sincronizador real descargó `arkeology-prueba.zip` en `game/gcraft/fabric/resourcepacks/`. Se confirmaron 205 bytes y SHA-256 `49c12134bb36298fc1964797569e460bf596f4e5fd9c13945d8d4d5db0dd0704`. La prueba sustituyó la instalación base y el arranque de Minecraft, y conservó la consulta y descarga reales.

@@ -3,6 +3,7 @@ using GCraft.Core.Catalog;
 using GCraft.Core.Instances;
 using GCraft.Core.Minecraft;
 using GCraft.Core.Profiles;
+using GCraft.Minecraft.Installation;
 using GCraft.Minecraft.Modpacks;
 
 namespace GCraft.Minecraft.Launch;
@@ -15,7 +16,8 @@ public interface IAuthorizedSessionProvider
 
 public sealed class DirectConnectionService(
     IInstanceManager instances, IInstallationVerifier verifier, ILocalProfilePolicy policy,
-    IAuthorizedSessionProvider? sessions, IInstallationSource? packSource = null) : IDirectConnectionService
+    IAuthorizedSessionProvider? sessions, IInstallationSource? packSource = null,
+    SignedRuntimeFiles? profiles = null) : IDirectConnectionService
 {
     private int starting;
 
@@ -44,8 +46,15 @@ public sealed class DirectConnectionService(
             if (server.Pack is { } pack)
             {
                 if (packSource is null) throw new InvalidOperationException("Falta el origen del modpack.");
-                runtime = await Task.Run(() => new PackInstaller(packSource).PrepareAsync(location, pack, server.Id, progress, token), token)
-                    .ConfigureAwait(false);
+                if (pack.Loader == "vanilla")
+                    await Task.Run(() => new ModSynchronizer(packSource)
+                        .SynchronizeAsync(location.GameDirectory, pack, progress, token, server.Id, server.MinecraftVersion),
+                        token).ConfigureAwait(false);
+                else
+                    runtime = await Task.Run(() => new PackInstaller(packSource, profiles)
+                        .PrepareAsync(location, pack, server.Id, progress, token,
+                            pack.RuntimeProfiles is null ? null : (verifier as Vanilla1211Installer)?.GetVerifiedPlan(installation)),
+                        token).ConfigureAwait(false);
                 if (await instances.ResolveActiveAsync(installation, token).ConfigureAwait(false) != location)
                     throw new InvalidOperationException("Cambió la instancia activa.");
             }
@@ -62,8 +71,7 @@ public sealed class DirectConnectionService(
                     token.ThrowIfCancellationRequested();
                     if (!policy.Allows(profile.Name))
                         throw new InvalidOperationException("El perfil ya no está autorizado.");
-                    if (server.Id == ArkeologyProfile.ServerId)
-                        MultiplayerServerList.EnsureSaved(runtime?.GameDirectory ?? location.GameDirectory, server, token);
+                    MultiplayerServerList.EnsureSaved(runtime?.GameDirectory ?? location.GameDirectory, server, token);
                     token.ThrowIfCancellationRequested();
                     if (!process.Start()) throw new InvalidOperationException("No se pudo iniciar Minecraft.");
                     return new RunningGame(process);

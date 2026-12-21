@@ -23,11 +23,16 @@ public sealed class SignedUpdateSourceTests : IDisposable
             Assets = new[] { new { PackageId = "ZLauncher", Version = "0.12.1", Type = "Full",
                 FileName = file, Size = Package.Length, SHA256 = Convert.ToHexString(SHA256.HashData(Package)) } }
         });
+        WriteSignedIndex(data);
+        File.WriteAllBytes(Path.Combine(root.FullName, Name), Package);
+        return new SignedUpdateSource(root.FullName, Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), Token);
+    }
+
+    private void WriteSignedIndex(byte[] data)
+    {
         File.WriteAllBytes(Index, data);
         File.WriteAllBytes(Index + ".sig",
             key.SignData(data, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
-        File.WriteAllBytes(Path.Combine(root.FullName, Name), Package);
-        return new SignedUpdateSource(root.FullName, Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), Token);
     }
 
     [Fact]
@@ -83,6 +88,27 @@ public sealed class SignedUpdateSourceTests : IDisposable
     public async Task RejectsPathsOutsideTheFeedEvenWhenSigned()
     {
         var source = Create("../" + Name);
+        await Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync(source));
+    }
+
+    [Theory]
+    [InlineData("\"Assets\":", "\"Assets\":[],\"Assets\":")]
+    [InlineData("\"Size\":4", "\"size\":1,\"Size\":4")]
+    public async Task RejectsAmbiguousPropertiesEvenWhenSigned(string original, string replacement)
+    {
+        var source = Create();
+        var json = File.ReadAllText(Index).Replace(original, replacement, StringComparison.Ordinal);
+        WriteSignedIndex(System.Text.Encoding.UTF8.GetBytes(json));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync(source));
+    }
+
+    [Theory]
+    [InlineData("ZLauncher-0.12.2-win-x64-full.nupkg")]
+    [InlineData("ZLauncher-0.12.1-win-arm64-full.nupkg")]
+    public async Task RequiresPackageNameToMatchSignedVersionAndChannel(string file)
+    {
+        var source = Create(file);
         await Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync(source));
     }
 

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Velopack;
 using Velopack.Logging;
@@ -56,17 +57,51 @@ internal sealed class SignedUpdateSource : IUpdateSource
                 DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
             throw new InvalidDataException("La firma de las actualizaciones no es válida.");
 
-        var feed = VelopackAssetFeed.FromJson(Encoding.UTF8.GetString(data));
+        var assets = ReadAssets(data);
+        // Solo se exponen paquetes completos con SHA-256 firmado.
+        var fullPackages = assets.Where(asset => asset.Type == VelopackAssetType.Full).ToArray();
+        foreach (var asset in fullPackages) Validate(asset);
+        if (fullPackages.Select(a => a.Version).Distinct().Count() != fullPackages.Length ||
+            fullPackages.Select(a => a.FileName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != fullPackages.Length)
+            throw new InvalidDataException("Versiones o archivos repetidos en el índice.");
+
+        token.ThrowIfCancellationRequested();
+        verifiedAssets = fullPackages;
+        return new VelopackAssetFeed { Assets = verifiedAssets };
+    }
+
+    private static VelopackAsset[] ReadAssets(byte[] data)
+    {
+        VelopackAssetFeed? feed;
+        try
+        {
+            using var document = JsonDocument.Parse(data, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            var root = document.RootElement;
+            CheckPropertyNames(root);
+            if (!root.TryGetProperty("Assets", out var entries) ||
+                entries.ValueKind != JsonValueKind.Array || entries.GetArrayLength() > 64)
+                throw new InvalidDataException("Índice de actualizaciones inválido.");
+            foreach (var entry in entries.EnumerateArray()) CheckPropertyNames(entry);
+
+            feed = VelopackAssetFeed.FromJson(Encoding.UTF8.GetString(data));
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("JSON de actualizaciones inválido.", ex);
+        }
         if (feed?.Assets is not { Length: <= 64 } assets || assets.Any(asset => asset is null))
             throw new InvalidDataException("Índice de actualizaciones inválido.");
+        return assets;
+    }
 
-        // Solo se exponen paquetes completos con SHA-256 firmado en esta fase.
-        verifiedAssets = assets.Where(asset => asset.Type == VelopackAssetType.Full).ToArray();
-        foreach (var asset in verifiedAssets) Validate(asset);
-        if (verifiedAssets.Select(a => a.Version).Distinct().Count() != verifiedAssets.Length ||
-            verifiedAssets.Select(a => a.FileName).Distinct(StringComparer.OrdinalIgnoreCase).Count() != verifiedAssets.Length)
-            throw new InvalidDataException("Versiones o archivos repetidos en el índice.");
-        return new VelopackAssetFeed { Assets = verifiedAssets };
+    private static void CheckPropertyNames(JsonElement entry)
+    {
+        if (entry.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Objeto de actualizaciones inválido.");
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var property in entry.EnumerateObject())
+            if (!names.Add(property.Name))
+                throw new InvalidDataException("El índice de actualizaciones contiene propiedades repetidas.");
     }
 
     public async Task DownloadReleaseEntry(IVelopackLogger logger, VelopackAsset releaseEntry,
@@ -128,7 +163,8 @@ internal sealed class SignedUpdateSource : IUpdateSource
         if (asset.PackageId != AppId || asset.Type != VelopackAssetType.Full || asset.Version is null ||
             asset.Size is <= 0 or > PackageLimit || asset.SHA256 is not { Length: 64 } ||
             !asset.SHA256.All(char.IsAsciiHexDigit) || asset.FileName is not { Length: <= 128 } ||
-            !Regex.IsMatch(asset.FileName, @"\AZLauncher-[A-Za-z0-9._-]+-full\.nupkg\z"))
+            !Regex.IsMatch(asset.FileName, @"\AZLauncher-[A-Za-z0-9._-]+-full\.nupkg\z") ||
+            !string.Equals(asset.FileName, $"{AppId}-{asset.Version}-{Channel}-full.nupkg", StringComparison.Ordinal))
             throw new InvalidDataException("El paquete indicado en el índice no es válido.");
     }
 

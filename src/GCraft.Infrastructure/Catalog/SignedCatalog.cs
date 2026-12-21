@@ -5,7 +5,7 @@ using GCraft.Core.Catalog;
 
 namespace GCraft.Infrastructure.Catalog;
 
-internal sealed class SignedCatalog
+public sealed class SignedCatalog
 {
     internal const int MaxBytes = 256 * 1024;
     internal const int SignatureSize = 64;
@@ -43,10 +43,7 @@ internal sealed class SignedCatalog
     {
         try
         {
-            using var key = ECDsa.Create(publicKey);
-            if (json.Length is 0 or > MaxBytes || signature.Length != SignatureSize ||
-                !key.VerifyData(json, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
-                throw new InvalidDataException("Firma de catálogo inválida.");
+            VerifySignature(json, signature);
 
             var document = JsonSerializer.Deserialize<Document>(json, Json);
             if (document?.Schema is not (1 or 2) || document.Servers is null ||
@@ -60,5 +57,31 @@ internal sealed class SignedCatalog
         }
     }
 
+    public IReadOnlyDictionary<string, CatalogIcon> VerifyIcons(ReadOnlySpan<byte> json, ReadOnlySpan<byte> signature)
+    {
+        try
+        {
+            VerifySignature(json, signature);
+            var document = JsonSerializer.Deserialize<IconDocument>(json, Json);
+            if (document is not { Schema: 1, Icons.Count: <= 128 } ||
+                document.Icons.Any(entry => entry.Value is null || !entry.Value.IsValidFor(entry.Key)))
+                throw new InvalidDataException("Índice de iconos inválido.");
+            return document.Icons;
+        }
+        catch (Exception ex) when (ex is JsonException or CryptographicException)
+        {
+            throw new InvalidDataException("No se pudo validar el índice de iconos.", ex);
+        }
+    }
+
+    private void VerifySignature(ReadOnlySpan<byte> json, ReadOnlySpan<byte> signature)
+    {
+        using var key = ECDsa.Create(publicKey);
+        if (json.Length is 0 or > MaxBytes || signature.Length != SignatureSize ||
+            !key.VerifyData(json, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
+            throw new InvalidDataException("Firma de catálogo inválida.");
+    }
+
     private sealed record Document(int Schema, CatalogServer?[] Servers);
+    private sealed record IconDocument(int Schema, Dictionary<string, CatalogIcon> Icons);
 }

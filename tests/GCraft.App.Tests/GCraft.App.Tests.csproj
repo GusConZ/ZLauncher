@@ -3,6 +3,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../tools/GCraft.Publisher/GCraft.Publisher.csproj" />
     <ProjectReference Include="../../src/GCraft.App/GCraft.App.csproj" />
   </ItemGroup>
 </Project>

@@ -2,7 +2,12 @@ namespace GCraft.Core.Catalog;
 
 public sealed record CatalogServer(string Id, string Name, string Host, int Port, string MinecraftVersion)
 {
+    public const string ArkeologyId = "arkeology";
     public ClientPack? Pack { get; init; }
+    public bool? AllowLocalProfiles { get; init; }
+
+    public bool AcceptsLocalProfiles() => Pack is not null && !IsExample() &&
+        (AllowLocalProfiles ?? Id == ArkeologyId);
 
     public bool IsExample() => Host.Equals("example.org", StringComparison.OrdinalIgnoreCase) ||
         Host.EndsWith(".example.org", StringComparison.OrdinalIgnoreCase);

@@ -23,19 +23,22 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
     private int installs;
     private bool block;
     private bool fail;
+    private InstallationProgress? baseProgress;
 
     private CatalogServer server = new("arkeology", "Arkeology", "nuevo.test", 33333, "1.21.1")
         { Pack = new("fabric", "0.20.1", []) };
+    private CatalogServer? second;
     public Task<CatalogResult> LoadAsync(IProgress<CatalogStage> progress, CancellationToken token) =>
-        Task.FromResult(new CatalogResult(new ServerCatalog([server]), CatalogOrigin.Remote));
+        Task.FromResult(new CatalogResult(new ServerCatalog(second is null ? [server] : [server, second]),
+            CatalogOrigin.Remote));
 
     public ArkeologyFlowTests()
     {
-        var local = new ArkeologyProfile();
-        accounts = PlayerAccounts.Create(false, null, new ArkeologySessions(local));
+        var local = new CatalogLocalProfiles();
+        accounts = PlayerAccounts.Create(false, null, new CatalogLocalSessions(local));
         main = new MainWindowViewModel(new JsonLocalProfileStore(root), accounts, Token, this)
         {
-            Arkeology = local,
+            LocalProfiles = local,
             Instances = new InstanceViewModel(new InstanceManager(new JsonInstanceStore(root)), Token),
             Installation = new InstallationViewModel(this, Token),
             Catalog = new CatalogViewModel(this, Token)
@@ -55,6 +58,41 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
     }
 
     [Fact]
+    public async Task PlayUsesIndependentInstancesForTwoAuthorizedServers()
+    {
+        var digest = new string('a', 64);
+        var url = $"{CatalogReleaseAssets.BaseUrl}otra-zona-{new string('1', 32)}/bundles-{digest}.zip";
+        await EnterAsync();
+        second = new("otra-zona", "Otra zona", "otra.test", 25566, "1.21.1")
+        {
+            AllowLocalProfiles = true,
+            Pack = new("vanilla", null, [])
+            {
+                UseReleaseAssets = true,
+                Bundles = [new("extras.zip", url, 100, digest)]
+            }
+        };
+        await main.Catalog!.RefreshAsync();
+        await main.Connection.ConnectAsync();
+        main.Catalog.Selected = second;
+        Assert.True(main.Connection.ConnectCommand.CanExecute(null));
+
+        await main.Connection.ConnectAsync();
+        Assert.Equal(2, calls.Count);
+        Assert.Equal(server.Id, calls[0].Instance?.ServerId);
+        Assert.Equal(second.Id, calls[1].Instance?.ServerId);
+        Assert.NotEqual(calls[0].Instance?.Id, calls[1].Instance?.Id);
+        Assert.Equal(url, Assert.Single(calls[1].Server!.Pack!.Bundles).Url);
+        Assert.NotNull(accounts.GetAuthorizedSession(calls[1].Profile!, second));
+        Assert.Equal(1, installs);
+
+        second = second with { AllowLocalProfiles = false };
+        await main.Catalog.RefreshAsync();
+        Assert.False(main.Connection.ConnectCommand.CanExecute(null));
+        Assert.Contains("no admite perfiles locales", main.Connection.Status);
+    }
+
+    [Fact]
     public async Task SavedProfileOpensPanelAndPreparesPlayWithoutDownloading()
     {
         var store = new JsonLocalProfileStore(root);
@@ -69,6 +107,22 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
         Assert.True(main.Connection.ConnectCommand.CanExecute(null));
         Assert.Equal(0, installs);
         Assert.Empty(calls);
+    }
+
+    [Fact]
+    public async Task PlayStatusShowsDownloadProgressWhileInstallingMinecraft()
+    {
+        await EnterAsync();
+        block = true;
+        baseProgress = new(1, 4, 300, 1200);
+        var pending = main.Connection.ConnectAsync();
+        await installing.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
+
+        Assert.Equal("Descargando Minecraft y Java… 1 de 4", main.Connection.Status);
+        Assert.Null(main.Connection.Notice);
+        main.Connection.Cancel();
+        await pending.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        Assert.Equal("Inicio cancelado.", main.Connection.Notice);
     }
 
     [Fact]
@@ -191,6 +245,7 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
     public async Task<MinecraftInstallation> InstallAsync(IProgress<InstallationProgress> progress, CancellationToken token)
     {
         installs++;
+        if (baseProgress is { } value) progress.Report(value);
         installing.TrySetResult();
         if (block) await Task.Delay(Timeout.Infinite, token);
         if (fail) throw new InvalidDataException();

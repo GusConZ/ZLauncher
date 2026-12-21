@@ -77,9 +77,10 @@ public sealed class ConnectionViewModelTests : IServerCatalogSource, IVanillaIns
         Assert.Equal(server, main.Catalog.Selected);
         Assert.True(connection.ConnectCommand.CanExecute(null));
         Assert.Contains("Actualiza", connection.Status);
+        Assert.Null(connection.Notice);
         await connection.ConnectAsync();
         Assert.Empty(calls);
-        Assert.Contains("No se pudo verificar", connection.Status);
+        Assert.Contains("No se pudo verificar", connection.Notice);
     }
 
     [Fact]

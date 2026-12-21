@@ -1,5 +1,7 @@
 using System.IO;
 using System.Net.Http;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using GCraft.App.ViewModels;
 using GCraft.Core.Catalog;
 using Xunit;
@@ -95,7 +97,54 @@ public sealed class CatalogViewModelTests
         Assert.Equal(arkeology, model.Selected);
     }
 
-    private sealed class Source : IServerCatalogSource
+    [Fact]
+    public async Task RefreshShowsOnlyAvailableIconsAndReusesUnchangedImages()
+    {
+        var image = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 0, 255 }, 4);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        var source = new IconSource(stream.ToArray());
+        var model = new CatalogViewModel(source, Token);
+
+        await model.RefreshAsync();
+        var icon = Assert.Single(model.ServerIcons);
+        Assert.Equal(North.Id, icon.Key);
+        Assert.True(icon.Value.IsFrozen);
+        await model.RefreshAsync();
+        Assert.Same(icon.Value, model.ServerIcons[North.Id]);
+        Assert.Equal(1, source.Downloads);
+
+        source.Hash = new string('b', 64);
+        source.IconError = new HttpRequestException("Icono no disponible");
+        await model.RefreshAsync();
+        Assert.Equal(2, source.Downloads);
+        Assert.Empty(model.ServerIcons);
+        Assert.Equal(new[] { North, South }, model.Servers);
+    }
+
+    private sealed class IconSource(byte[] bytes) : Source, IServerIconSource
+    {
+        public string Hash { get; set; } = new('a', 64);
+        public Exception? IconError { get; set; }
+        public int Downloads { get; private set; }
+
+        public Task<IReadOnlyDictionary<string, CatalogIcon>> LoadIconIndexAsync(CancellationToken token) =>
+            Task.FromResult<IReadOnlyDictionary<string, CatalogIcon>>(new Dictionary<string, CatalogIcon>
+            {
+                [North.Id] = new($"https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/servers/{North.Id}/icon.png",
+                    bytes.Length, Hash)
+            });
+
+        public Task<byte[]> LoadIconAsync(string serverId, CatalogIcon icon, CancellationToken token)
+        {
+            Downloads++;
+            return IconError is null ? Task.FromResult(bytes) : Task.FromException<byte[]>(IconError);
+        }
+    }
+
+    private class Source : IServerCatalogSource
     {
         public CatalogResult Result { get; set; } = new(new ServerCatalog([North, South]), CatalogOrigin.Remote);
         public Exception? Error { get; set; }

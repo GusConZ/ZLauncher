@@ -4,7 +4,6 @@ using System.Net.Http;
 using System.Windows.Input;
 using GCraft.Core.Catalog;
 using GCraft.Core.Minecraft;
-using GCraft.Core.Profiles;
 
 namespace GCraft.App.ViewModels;
 
@@ -43,11 +42,20 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     public string PlayLabel => IsBusy ? "En ejecución" : IsGameRunning ? "Detener" : "_Jugar";
     public bool CanManage => !IsBusy;
     public Task Running { get; private set; } = Task.CompletedTask;
-    public string? Notice => IsBusy ? null : message ??
-        (!IsGameRunning && main.Catalog?.Selected is not null && !CanStart(Request) ? Status : null);
+    public string? Notice
+    {
+        get
+        {
+            if (IsBusy) return null;
+            if (message is not null) return message;
+            var request = Request;
+            return !IsGameRunning && main.Catalog?.Selected is not null &&
+                request.Requirement != ConnectionRequirement.RefreshCatalog && !CanStart(request) ? Status : null;
+        }
+    }
 
-    private DirectConnection Request => main.UseArkeology
-        ? DirectConnection.ForArkeology(main.Catalog?.Current, main.Catalog?.Selected,
+    private DirectConnection Request => main.UsesLocalProfile
+        ? DirectConnection.ForLocalProfile(main.Catalog?.Current, main.Catalog?.Selected,
             main.Instances?.Active, main.Installation?.Verified, main.CurrentProfile)
         : new(main.Catalog?.Current, main.Catalog?.Selected, main.Instances?.Active,
             main.Installation?.Verified, main.CurrentProfile);
@@ -58,7 +66,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
             main.Catalog?.RefreshCommand.CanExecute(null) != true) return false;
         if (request.Requirement == ConnectionRequirement.RefreshCatalog &&
             request.Server is { } server && !server.IsExample() && request.Profile is not null)
-            return !request.IsArkeology || (server.Id == ArkeologyProfile.ServerId && server.Pack is not null);
+            return !request.UsesLocalProfile || server.AcceptsLocalProfiles();
         return CanPrepare(request);
     }
 
@@ -66,24 +74,30 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     {
         if (request.Requirement == ConnectionRequirement.Ready) return true;
         if (request.Server?.Pack is null || request.Profile is null ||
-            (request.Installation is null && main.Installation?.InstallCommand.CanExecute(null) != true)) return false;
+            (NeedsInstallation(request, request.Server) &&
+                main.Installation?.InstallCommand.CanExecute(null) != true)) return false;
         return request.Requirement == ConnectionRequirement.VerifiedInstallation ||
             request.Requirement == ConnectionRequirement.ActiveInstance && main.Instances?.CanPrepareForPlay == true;
     }
+
+    private static bool NeedsInstallation(DirectConnection request, CatalogServer server) =>
+        request.Installation?.Version.Id != server.MinecraftVersion ||
+        request.Installation?.RuntimeProfileUrl != server.Pack?.RuntimeProfiles?.Installation;
 
     public string Status => message ?? (Request.Requirement switch
     {
         ConnectionRequirement.SelectServer => "Selecciona un servidor.",
         ConnectionRequirement.RefreshCatalog => "Actualiza el catálogo en línea antes de jugar.",
         ConnectionRequirement.ExampleServer => "Servidor ficticio. La conexión está desactivada.",
-        ConnectionRequirement.CompatibleVersion => "Se requiere Minecraft 1.21.1 con Java 21 en una instancia compatible.",
+        ConnectionRequirement.LocalProfilesNotAllowed => "Este servidor no admite perfiles locales.",
+        ConnectionRequirement.CompatibleVersion => "La versión seleccionada requiere una instancia compatible.",
         ConnectionRequirement.ActiveInstance when main.Catalog?.Selected?.Pack is not null =>
             main.Instances?.CanPrepareForPlay == true
                 ? "Al jugar se preparará la instancia."
                 : main.Instances?.Status ?? "No se pudo preparar la instancia.",
         ConnectionRequirement.ActiveInstance => "No hay una instancia activa para este servidor.",
         ConnectionRequirement.VerifiedInstallation when main.Catalog?.Selected?.Pack is not null =>
-            "Al jugar se verificará o instalará Minecraft con Java 21.",
+            "Al jugar se verificará o instalará Minecraft con el Java requerido.",
         ConnectionRequirement.VerifiedInstallation => "Instala o verifica Minecraft y Java.",
         ConnectionRequirement.AuthorizedProfile => "Se requiere un perfil autorizado para iniciar Minecraft.",
         _ => service is null ? "Inicio no disponible." : $"Instancia activa: {main.Instances?.Active?.Name}"
@@ -124,15 +138,17 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         var progress = new InstallationViewModel.UiProgress(p =>
         {
             if (operation != current || current.IsCancellationRequested || p.TotalFiles <= 0) return;
-            message = $"{p.Stage ?? "Verificando archivos"}… {p.CompletedFiles} de {p.TotalFiles}";
+            var stage = p.Stage ?? (p.Verifying ? "Verificando la instalación" :
+                p.TotalBytes > 0 ? "Descargando Minecraft y Java" : "Preparando Minecraft y Java");
+            var text = $"{stage}… {p.CompletedFiles} de {p.TotalFiles}";
             if (p.BytesPerSecond > 0 && p.Bytes < p.TotalBytes)
             {
                 var seconds = Math.Ceiling((p.TotalBytes - p.Bytes) / p.BytesPerSecond);
                 var speed = p.BytesPerSecond >= 1048576
                     ? $"{p.BytesPerSecond / 1048576:N1} MiB/s" : $"{p.BytesPerSecond / 1024:N1} KiB/s";
-                message += $" · {speed} · ~{seconds:N0} s restantes";
+                text += $" · {speed} · ~{seconds:N0} s restantes";
             }
-            Changed(nameof(Status));
+            SetStatus(text);
         });
         try
         {
@@ -156,18 +172,19 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
             request = updated;
             if (!CanPrepare(request))
             {
-                message = "El servidor actualizado no se puede preparar con el perfil o la instalación actual.";
+                message = request.Requirement == ConnectionRequirement.LocalProfilesNotAllowed
+                    ? "Este servidor no admite perfiles locales."
+                    : "El servidor actualizado no se puede preparar con el perfil o la instalación actual.";
                 return;
             }
-            message = "Verificando la instalación…";
-            Changed(nameof(Status));
+            SetStatus("Verificando la instalación…");
             if (request.Server is { Pack: not null } server)
             {
-                if (request.Instance?.ServerId != server.Id && main.Instances is { } instances)
+                if ((request.Instance?.ServerId != server.Id || request.Instance?.MinecraftVersion != server.MinecraftVersion)
+                    && main.Instances is { } instances)
                 {
                     creatingInstance = true;
-                    message = "Preparando la instancia del modpack…";
-                    Changed(nameof(Status));
+                    SetStatus("Preparando la instancia del modpack…");
                     await instances.PrepareForPlayAsync(server, current.Token);
                     creatingInstance = false;
                     current.Token.ThrowIfCancellationRequested();
@@ -178,12 +195,11 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
                     }
                     request = request with { Instance = instances.Active };
                 }
-                if (request.Installation is null && main.Installation is { } installation)
+                if (NeedsInstallation(request, server) && main.Installation is { } installation)
                 {
                     installing = true;
-                    message = "Preparando Minecraft y Java…";
-                    Changed(nameof(Status));
-                    await installation.InstallAsync();
+                    SetStatus("Preparando Minecraft y Java…");
+                    await installation.InstallAsync(server, progress);
                     installing = false;
                     current.Token.ThrowIfCancellationRequested();
                     if (installation.Verified is null)
@@ -257,7 +273,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
 
     private void InputChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (sender == main.Catalog) main.Arkeology?.Bind(main.Catalog?.Current);
+        if (sender == main.Catalog) main.LocalProfiles?.Bind(main.Catalog?.Current);
         if (refreshingCatalog && sender == main.Catalog) return;
         if ((creatingInstance && sender == main.Instances) || (installing && sender == main.Installation)) return;
         if (IsBusy) Cancel();
@@ -266,6 +282,12 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     }
 
     private void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+    private void SetStatus(string text)
+    {
+        message = text;
+        Changed(nameof(Status));
+    }
 
     private void Notify()
     {

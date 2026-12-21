@@ -82,6 +82,21 @@ public sealed class QuickPlayProcessTests
     }
 
     [Fact]
+    public void NeoForgeUsesOfficialBootstrapModulesAndClientTarget()
+    {
+        var runtime = new LoaderRuntime(Path.Combine(AppContext.BaseDirectory, "neo runtime"), "game", "neoforge", []);
+        using var document = runtime.Merge(System.Text.Encoding.UTF8.GetBytes(Descriptor));
+        using var version = new JsonVersion(document, new JsonVersionParserOptions { SkipError = false });
+        var server = new CatalogServer("sur", "Sur", "sur.test", 25565, "1.21.1");
+        using var process = QuickPlayProcess.BuildProcess(Paths, Java, version, server, Sample());
+        Assert.Contains("cpw.mods.bootstraplauncher.BootstrapLauncher", process.StartInfo.Arguments);
+        Assert.Contains("--launchTarget forgeclient", process.StartInfo.Arguments);
+        Assert.Contains("--fml.neoForgeVersion 21.1.209", process.StartInfo.Arguments);
+        Assert.Contains("bootstraplauncher-2.0.2.jar", process.StartInfo.Arguments);
+        Assert.DoesNotContain("${library_directory}", process.StartInfo.Arguments);
+    }
+
+    [Fact]
     public void RejectsConflictingNativePathWithoutReplacingIt()
     {
         using var document = JsonDocument.Parse(Descriptor);

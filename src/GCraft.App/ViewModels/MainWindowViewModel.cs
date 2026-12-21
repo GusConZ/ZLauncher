@@ -43,9 +43,9 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public InstanceViewModel? Instances { get; init; }
     public CatalogViewModel? Catalog { get; init; }
     public IMicrosoftSignIn? Microsoft { get; init; }
-    public ArkeologyProfile? Arkeology { get; init; }
-    public bool UseArkeology => Arkeology is not null && !IsOfficial;
-    public bool ShowCatalog => !UseArkeology || Catalog?.Configured == true;
+    public CatalogLocalProfiles? LocalProfiles { get; init; }
+    public bool UsesLocalProfile => LocalProfiles is not null && !IsOfficial;
+    public bool ShowCatalog => !UsesLocalProfile || Catalog?.Configured == true;
     public ConnectionViewModel Connection => connection.Value;
     public ICommand SaveCommand => save;
     public ICommand ContinueWithoutSavingCommand => temporary;
@@ -178,7 +178,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         if (lifetime.IsCancellationRequested) return;
         player = selected;
         IsOfficial = official;
-        Arkeology?.Select(official ? null : selected);
+        LocalProfiles?.Select(official ? null : selected);
         error = null;
         Refresh();
         if (initialized) return;
@@ -189,7 +189,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     private void ChangeProfile()
     {
-        Arkeology?.Select(null);
+        LocalProfiles?.Select(null);
         if (IsOfficial) Microsoft?.SignOut();
         player = null;
         IsOfficial = false;

@@ -1,0 +1,34 @@
+ZL — Versiones de Minecraft y cargadores
+
+COMPATIBILIDAD INTEGRADA
+
+Minecraft 1.21 · Java 21
+  - Vanilla
+
+Minecraft 1.21.1 · Java 21
+  - Vanilla
+  - Fabric 0.20.1 (Arkeology)
+  - Forge 52.1.20
+  - NeoForge 21.1.209
+
+COMPATIBILIDAD CON PERFILES FIRMADOS
+
+Minecraft 1.21.11 · Java 21
+  - Vanilla
+  - Fabric 0.20.1
+  - Forge 61.2.1
+  - NeoForge 21.11.48
+
+Minecraft 26.2 · Java 25
+  - Vanilla
+  - Fabric 0.20.1
+  - Forge 65.1.0
+  - NeoForge 26.2.0.95
+
+PARA AGREGAR UN MODPACK
+
+- El modpack y el servidor deben usar la misma versión de Minecraft y el mismo cargador.
+- En 1.21.11 y 26.2, las combinaciones de la lista tienen perfiles iniciales preparados localmente. Para usarlos desde ZL hay que publicar sus archivos firmados en GCraft.Catalog y referenciarlos en el catálogo firmado.
+- Para cambiar la versión del cargador en 1.21.11 o 26.2, se puede publicar un perfil firmado compatible con ZL y actualizar el catálogo sin recompilar el launcher.
+- Para Vanilla se usa el perfil de instalación correspondiente, sin versión de cargador.
+- Minecraft 1.20.1 no está incluido en el soporte actual.

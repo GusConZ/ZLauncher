@@ -11,4 +11,7 @@
     <Project Path="tests/GCraft.Infrastructure.Tests/GCraft.Infrastructure.Tests.csproj" />
     <Project Path="tests/GCraft.Minecraft.Tests/GCraft.Minecraft.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/GCraft.Publisher/GCraft.Publisher.csproj" />
+  </Folder>
 </Solution>

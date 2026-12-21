@@ -59,6 +59,21 @@ public sealed class InstanceManagerTests
     }
 
     [Fact]
+    public async Task AVersionChangeKeepsThePreviousArkeologyInstance()
+    {
+        var current = new CatalogServer("arkeology", "Arkeology", "arkeology.test", 25565, "1.21.1")
+            { Pack = new("fabric", "0.20.1", []) };
+        var first = (await manager.PrepareForServerAsync(current, Token)).Active!;
+        var previousMinecraft = current with { MinecraftVersion = "1.21", Pack = new("vanilla", null, []) };
+        var other = (await manager.PrepareForServerAsync(previousMinecraft, Token)).Active!;
+        Assert.NotEqual(first.Id, other.Id);
+        Assert.Equal("1.21", other.MinecraftVersion);
+        var vanilla = installation with { Version = new("1.21", "release", 21) };
+        Assert.Equal(other, (await manager.ResolveActiveAsync(vanilla, Token)).Instance);
+        Assert.Equal(first, (await manager.PrepareForServerAsync(current, Token)).Active);
+    }
+
+    [Fact]
     public async Task RequiresAnActiveInstance()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => manager.ResolveActiveAsync(installation, Token));

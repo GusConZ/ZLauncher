@@ -20,7 +20,8 @@ internal static class QuickPlayProcess
     {
         var installation = location.Installation;
         var shared = new MinecraftPath(installation.Root);
-        if (runtime?.Loader != server.Pack?.Loader)
+        var loader = server.Pack?.Loader;
+        if (runtime?.Loader != (loader == "vanilla" ? null : loader))
             throw new InvalidDataException("El cargador no coincide con el servidor.");
         var paths = new MinecraftPath(runtime?.GameDirectory ?? location.GameDirectory, installation.Root)
         {
@@ -30,11 +31,12 @@ internal static class QuickPlayProcess
             Runtime = shared.Runtime
         };
 
-        var descriptor = shared.GetVersionJsonPath("1.21.1");
+        var digest = installation.DescriptorSha256 ?? VanillaManifest.For(installation.Version.Id).DescriptorSha256;
+        var descriptor = shared.GetVersionJsonPath(installation.Version.Id);
         if (new FileInfo(descriptor).Length is 0 or > 1024 * 1024)
             throw new InvalidDataException("Tamaño de descriptor incompatible.");
         var data = File.ReadAllBytes(descriptor);
-        if (Convert.ToHexStringLower(SHA256.HashData(data)) != VanillaManifest.VersionSha256)
+        if (Convert.ToHexStringLower(SHA256.HashData(data)) != digest)
             throw new InvalidDataException("El descriptor ya no es el verificado.");
 
         using var document = runtime?.Merge(data) ?? JsonDocument.Parse(data);
@@ -45,7 +47,9 @@ internal static class QuickPlayProcess
     internal static Process BuildProcess(MinecraftPath paths, string java, JsonVersion version,
         CatalogServer server, MSession session)
     {
-        if (version.Id != "1.21.1" || version.Type != "release" || version.JavaVersion?.MajorVersion != "21" ||
+        if (!(server.Pack?.Supports(version.Id) ?? MinecraftCompatibility.SupportsVersion(version.Id)) ||
+            version.Type != "release" ||
+            version.JavaVersion?.MajorVersion != MinecraftCompatibility.RequiredJava(version.Id).ToString(System.Globalization.CultureInfo.InvariantCulture) ||
             server.MinecraftVersion != version.Id ||
             !version.GetGameArguments(false).Any(a => a.Values.SequenceEqual(
                 ["--quickPlayMultiplayer", "${quickPlayMultiplayer}"])))

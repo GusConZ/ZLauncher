@@ -1,12 +1,13 @@
 # PowerShell 7 en Windows. Mantener el almacén DPAPI fuera del catálogo público.
-param([Parameter(Mandatory)][string]$Catalog, [switch]$Initialize)
+param([Parameter(Mandatory)][string]$Catalog, [switch]$Initialize, [switch]$RuntimeProfile)
 $ErrorActionPreference = 'Stop'
 $store = Join-Path $PSScriptRoot '../artifacts/catalog-signing'
 $null = New-Item -ItemType Directory -Path $store -Force
 $keyFile = Join-Path $store 'publisher.dpapi'
 $catalogPath = (Resolve-Path -LiteralPath $Catalog).Path
 $bytes = [IO.File]::ReadAllBytes($catalogPath)
-if ($bytes.Length -gt 262144 -or $bytes.Length -eq 0) { throw 'Tamaño inválido.' }
+$limit = if ($RuntimeProfile) { 16MB } else { 256KB }
+if ($bytes.Length -gt $limit -or $bytes.Length -eq 0) { throw 'Tamaño inválido.' }
 $null = [Text.Json.JsonDocument]::Parse([Text.Encoding]::UTF8.GetString($bytes))
 $key = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
 $scope = [Security.Cryptography.DataProtectionScope]::CurrentUser

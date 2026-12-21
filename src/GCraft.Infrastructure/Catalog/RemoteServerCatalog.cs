@@ -1,9 +1,10 @@
 using System.Net;
+using System.Security.Cryptography;
 using GCraft.Core.Catalog;
 
 namespace GCraft.Infrastructure.Catalog;
 
-public sealed class RemoteServerCatalog : IServerCatalogSource, IDisposable
+public sealed class RemoteServerCatalog : IServerCatalogSource, IServerIconSource, IDisposable
 {
     public const string DefaultUrl = "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/catalog.json";
     public const string PublisherKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZKNtRL9E0pfy75iJLIjs8eg4k8v3o2KroUBv/OCtC5PYEq0IJztoi/yCIPw2RHqeUPNHvsglT/aWvzeaftWsBw==";
@@ -49,20 +50,47 @@ public sealed class RemoteServerCatalog : IServerCatalogSource, IDisposable
     public Task<CatalogResult> LoadAsync(IProgress<CatalogStage> progress, CancellationToken token) =>
         Task.Run(() => LoadCoreAsync(progress, token), token);
 
+    public async Task<IReadOnlyDictionary<string, CatalogIcon>> LoadIconIndexAsync(CancellationToken token)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+        var index = new Uri(url, "server-icons.json");
+        var pair = await Task.WhenAll(DownloadAsync(index, SignedCatalog.MaxBytes, deadline.Token),
+            DownloadAsync(new Uri(index.AbsoluteUri + ".sig"), SignedCatalog.SignatureSize, deadline.Token))
+            .ConfigureAwait(false);
+        return verifier.VerifyIcons(pair[0], pair[1]);
+    }
+
+    public async Task<byte[]> LoadIconAsync(string serverId, CatalogIcon icon, CancellationToken token)
+    {
+        if (!icon.IsValidFor(serverId))
+            throw new InvalidDataException("Origen del icono del servidor no permitido.");
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+        var bytes = await DownloadAsync(new Uri(icon.Url), icon.Size, deadline.Token).ConfigureAwait(false);
+        if (bytes.Length != icon.Size ||
+            !CryptographicOperations.FixedTimeEquals(SHA256.HashData(bytes), Convert.FromHexString(icon.Sha256)))
+            throw new InvalidDataException("El icono no coincide con el índice firmado.");
+        return bytes;
+    }
+
     private async Task<CatalogResult> LoadCoreAsync(IProgress<CatalogStage> progress, CancellationToken token)
     {
-        byte[] json;
-        byte[] signature;
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(timeout);
+        progress.Report(CatalogStage.Downloading);
+        var manifest = DownloadAsync(url, SignedCatalog.MaxBytes, deadline.Token);
+        progress.Report(CatalogStage.DownloadingSignature);
+        var detachedSignature = DownloadAsync(new Uri(url.AbsoluteUri + ".sig"),
+            SignedCatalog.SignatureSize, deadline.Token);
+        var downloads = Task.WhenAll(manifest, detachedSignature);
+        byte[][] pair;
         try
         {
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-            deadline.CancelAfter(timeout);
-            progress.Report(CatalogStage.Downloading);
-            json = await DownloadAsync(url, SignedCatalog.MaxBytes, deadline.Token);
-            progress.Report(CatalogStage.DownloadingSignature);
-            signature = await DownloadAsync(new Uri(url.AbsoluteUri + ".sig"), SignedCatalog.SignatureSize, deadline.Token);
+            pair = await downloads;
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
+        catch (Exception) when (downloads.IsCanceled ||
+            downloads.Exception?.InnerExceptions.All(ex => ex is HttpRequestException or IOException) == true)
         {
             token.ThrowIfCancellationRequested();
             progress.Report(CatalogStage.ReadingCache);
@@ -73,11 +101,11 @@ public sealed class RemoteServerCatalog : IServerCatalogSource, IDisposable
 
         token.ThrowIfCancellationRequested();
         progress.Report(CatalogStage.Verifying);
-        var catalog = verifier.Verify(json, signature);
+        var catalog = verifier.Verify(pair[0], pair[1]);
         token.ThrowIfCancellationRequested();
         try
         {
-            await cache.SaveAsync(json, signature, token);
+            await cache.SaveAsync(pair[0], pair[1], token);
             return new CatalogResult(catalog, CatalogOrigin.Remote);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)

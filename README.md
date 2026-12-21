@@ -19,7 +19,7 @@ Ejecuta `dotnet run --project src/GCraft.App` desde la raíz. El nombre admite e
 
 Con el servidor encendido, selecciona Arkeology y pulsa **Jugar**. El catálogo firmado proporciona el destino de Arkeology, actualmente `Arkeology.aternos.me:34929`. ZL activa la instancia asociada al ID del servidor. Reutiliza la instancia antigua **Arkeology** si estaba sin asociar y es compatible. Si hace falta, crea una nueva para ese modpack y conserva las demás.
 
-Antes de abrir Minecraft, ZL guarda Arkeology en el `servers.dat` local de la instancia. Si ya está guardado con la misma dirección, conserva la entrada y la hace visible si estaba oculta. Los demás servidores se conservan. Si falla la conexión directa, puedes volver a **Multijugador** y reintentar desde la lista.
+Antes de abrir Minecraft, ZL guarda el servidor elegido en el `servers.dat` local de su instancia. Si ya está guardado con la misma dirección, conserva la entrada y la hace visible si estaba oculta. Los demás servidores se conservan. Si falla la conexión directa, puedes volver a **Multijugador** y reintentar desde la lista.
 
 La pantalla de nombre funciona sin red y Microsoft permanece oculto. **Jugar** requiere consultar el catálogo en línea. Prepara la instalación base de Minecraft 1.21.1 y Java 21, el cargador y los mods del cliente. La primera vez puede tardar varios minutos. La preparación es cancelable.
 
@@ -63,7 +63,7 @@ Si falla la red y existe una copia local verificada, la muestra con un aviso. Si
 
 ## Conexión directa de la fase 07
 
-En modo local, **Jugar** solo admite la entrada firmada con identificador `arkeology` y un paquete compatible. Tanto los destinos ficticios como los de caché permanecen deshabilitados para el lanzamiento. La ruta de conexión mediante catálogo conserva el requisito de firma y actualización en línea.
+En modo local, **Jugar** admite entradas con un paquete compatible y `"allowLocalProfiles": true` en el catálogo firmado. El administrador debe haber autorizado ese modo en el servidor. Arkeology conserva su autorización si el campo se omite en un catálogo anterior. Para revocarla, publica `"allowLocalProfiles": false`. El inicio requiere un catálogo verificado en línea y una instancia propia por servidor y versión de Minecraft.
 
 El flujo utiliza Minecraft 1.21.1 y Java 21. Requiere una instancia activa compatible, una instalación verificada en la sesión actual y un perfil permitido para ese destino. El catálogo no concede permisos.
 
@@ -76,6 +76,99 @@ El [catálogo de Arkeology](https://github.com/GusConZ/GCraft.Catalog/blob/main/
 Los inventarios de bibliotecas de ambos cargadores están integrados en ZL. Los cargadores se preparan bajo `%LOCALAPPDATA%\.zlauncher\Runtime\<inventario>\gcraft-loaders\`. Cada instancia usa `game/gcraft/fabric/` o `game/gcraft/forge/` como directorio de juego. Sus ajustes, mundos y capturas quedan separados del otro cargador y de otros modpacks. **Jugar** sincroniza el paquete.
 
 El manifiesto `pack.mods` incluye archivos JAR de cliente con nombre, URL HTTPS directa de Modrinth, tamaño y SHA-256. GCraft descarga solo los archivos ausentes o modificados. Si cambia el conjunto, conserva el directorio anterior en `.gcraft-backup-<id>` junto a `mods`. Los archivos añadidos a mano se conservan en ese respaldo y quedan fuera del paquete activo. El editor debe comprobar la compatibilidad, las dependencias y los permisos de cada mod.
+
+### Publicar Arkeology desde una instancia de pruebas
+
+Con **PublicarModpack.exe** para Windows x64 se puede preparar y publicar sin abrir PowerShell. Copia el EXE en la carpeta `minecraft` de la instancia y ábrelo con doble clic. También puedes seleccionar la carpeta desde la ventana.
+
+1. Elige Arkeology u otro servidor del catálogo. Para agregar uno, indica su ID, nombre, dirección, Minecraft y cargador. Los perfiles externos deben estar publicados y firmados. Activa los perfiles locales solo si el servidor los autoriza.
+2. La primera vez, selecciona la clave existente `artifacts/catalog-signing/publisher.dpapi` usando la misma cuenta de Windows que la creó. El EXE usa Git y la sesión existente de GitHub CLI, instalada en el equipo con permisos de escritura en `GusConZ/GCraft.Catalog`.
+3. Edita `.zlauncherignore` y, si quieres cambiar el icono del servidor, coloca `icon.png` en la raíz. Se admite PNG de hasta 512 × 512 píxeles y 256 KiB. El icono ausente o excluido deja el que ya está publicado.
+4. Pulsa **Preparar** y revisa la vista previa. La primera preparación guarda el servidor existente en esa instancia. Para un servidor nuevo, el destino se guarda cuando se publica. **Publicar** sube los archivos nuevos o modificados y actualiza el catálogo firmado. En ZL, pulsa **Actualizar** para ver el resultado.
+
+El script sigue disponible para preparar perfiles externos locales y para usar el publicador desde línea de comandos.
+
+`tools/Publish-Arkeology.ps1` genera el catálogo firmado para distribuir el modpack desde GitHub Releases. El destino predeterminado es Arkeology. Para preparar otro servidor, agrégalo primero a la copia firmada del catálogo con un `id` único, la dirección de su servidor y su `pack`. Selecciónalo con `-ServerId`; usa `-AllowLocalProfiles` solo si administras u operas con autorización ese modo en el servidor. El script usa el ID del servidor en la etiqueta de cada Release y conserva las demás entradas.
+
+```powershell
+.\tools\Publish-Arkeology.ps1 -Instance $instancia -ServerId 'otro-servidor' -AllowLocalProfiles `
+    -CatalogDirectory 'D:\ruta\GCraft.Catalog'
+```
+
+El catálogo indica `minecraftVersion`, `pack.loader` y `pack.version` (la versión del cargador). Para Vanilla, `pack.loader` vale `vanilla` y `pack.version` es `null`. ZL admite los siguientes perfiles verificados para Windows x64.
+
+| Minecraft | Perfil |
+| --- | --- |
+| 1.21 | Vanilla |
+| 1.21.1 | Vanilla, Fabric 0.20.1, Forge 52.1.20 y NeoForge 21.1.209 |
+
+### Perfiles firmados para Minecraft 1.21.11 y 26.2
+
+Estos perfiles se preparan fuera del ejecutable. El catálogo apunta a un perfil firmado de instalación y, para un modpack modificado, a otro del cargador. El nombre de cada archivo de perfil es su SHA-256. ZL valida la firma del editor, la huella y la coincidencia de Minecraft, Java y cargador antes de descargar los componentes.
+
+| Minecraft | Java | Perfiles iniciales |
+| --- | --- | --- |
+| 1.21.11 | 21 | Vanilla, Fabric 0.20.1, Forge 61.2.1 y NeoForge 21.11.48 |
+| 26.2 | 25 | Vanilla, Fabric 0.20.1, Forge 65.1.0 y NeoForge 26.2.0.95 |
+
+Los pares `.json` y `.json.sig` preparados están en `artifacts/remote-runtime-profiles/profiles/`. El archivo local `profiles-index.json` contiene sus URL y las versiones de cargador. Para generar un par nuevo a partir de un inventario verificado, usa `tools/Sign-RuntimeProfile.ps1 -Profile ruta.json` con la cuenta de Windows que posee la clave del catálogo.
+
+Para probar un cambio de perfil, pasa al script las URL del índice y la carpeta local con los pares firmados. Este ejemplo prepara una vista previa del catálogo de Arkeology para 26.2 con NeoForge. La instancia de origen y el servidor deben usar la misma combinación antes de publicar.
+
+```powershell
+$dir = '.\artifacts\remote-runtime-profiles'
+$perfiles = Get-Content -LiteralPath "$dir\profiles-index.json" -Raw | ConvertFrom-Json
+$perfil = $perfiles.'26.2'
+.\tools\Publish-Arkeology.ps1 -Instance $instancia -CatalogDirectory 'D:\ruta\GCraft.Catalog' `
+    -MinecraftVersion '26.2' -Loader neoforge -LoaderVersion $perfil.loaders.neoforge.version `
+    -InstallationProfileUrl $perfil.installation -LoaderProfileUrl $perfil.loaders.neoforge.url `
+    -ProfilesDirectory "$dir\profiles"
+```
+
+Para Vanilla, usa `-Loader vanilla` y pasa solo la URL de instalación. Al publicar con `-Publish` en lugar de `-CatalogDirectory`, el script incluye los pares firmados referenciados en el mismo commit que el catálogo. Para actualizar o cambiar de cargador, selecciona otro perfil verificado. Los perfiles integrados de 1.21 y 1.21.1 siguen disponibles y el script conserva la selección vigente si se ejecuta sin parámetros de versiones.
+
+El script conserva el perfil publicado de Arkeology por defecto. Para cambiarlo, agrega `-MinecraftVersion 1.21.1 -Loader neoforge -LoaderVersion 21.1.209` a la vista previa. También puedes usar `-ReadRuntime` para importar los componentes del `mmc-pack.json` de una instancia Prism o ElyPrism. Los perfiles sin inventario verificado se rechazan antes de firmar. Si el catálogo cambia de versión de Minecraft, ZL crea o reutiliza una instancia de esa versión y conserva la anterior.
+
+Desde la raíz de GCraft.Launcher, abre PowerShell 7 con el mismo usuario de Windows que dispone de la clave de firma del catálogo. Apunta `-Instance` a la carpeta `minecraft` completa. El recorrido lee `.zlauncherignore` en esa misma carpeta. También puedes señalar un archivo de exclusiones externo mediante `-IgnoreFile`.
+
+```gitignore
+/.fabric/
+/coremods/
+/data/
+/downloads/
+/logs/
+/saves/
+/screenshots/
+/server-resource-packs/
+/texturepacks/
+/icon.png
+/servers.dat
+**/.index/
+**/*.pw.toml
+```
+
+Usa una regla por línea. Una barra inicial indica la raíz de `minecraft`; una barra final indica un directorio. `*` y `?` operan dentro de un segmento y `**/` puede coincidir con varios niveles. Las líneas vacías y las que empiezan por `#` se saltan. Si quedan archivos de tipos o ubicaciones que ZL no puede instalar, el script muestra sus rutas y detiene la preparación.
+
+Para preparar sin publicar, indica una copia del catálogo vigente que incluya `catalog.json` y `catalog.json.sig`.
+
+```powershell
+$instance = 'C:\ruta\.sklauncher\instances\mimodpack'
+.\tools\Publish-Arkeology.ps1 -Instance $instance -CatalogDirectory 'D:\ruta\GCraft.Catalog'
+```
+
+Los JAR en el primer nivel de `mods` y los ZIP de `resourcepacks` y `shaderpacks` se descargan individualmente. El script agrupa los demás archivos admitidos por carpeta en ZIP de distribución y prepara otro ZIP para los archivos de la raíz, como `options.txt` o `TrashSlotSaveState.json`. Los ZIP conservan las rutas y pueden dividirse si crecen. ZL comprueba el ZIP contra el SHA-256 del catálogo firmado y lo extrae antes de aplicar cambios. El sincronizador aplica `options.txt` completo cuando publicas una versión distinta. Para retirar un archivo, agrégalo a las exclusiones o retíralo de la carpeta de pruebas. Publica solo archivos cuya licencia permita redistribuirlos. `-Include` sigue disponible como selección manual alternativa y se usa por separado del recorrido con exclusiones.
+
+La preparación deja el catálogo firmado y los binarios nuevos o modificados en `artifacts/arkeology-publication/`. La salida enumera cada grupo de archivos empaquetado. Los ZIP y archivos individuales con el mismo hash conservan su enlace anterior. Si solo cambias una configuración, se publica la parte del ZIP que la contiene. ZL retira de la instancia los extras que instaló y siguen intactos, con respaldo. Conserva las configuraciones editadas y los archivos añadidos localmente.
+
+Cada ZIP cuenta como una descarga. Un modpack de Releases admite hasta 512 descargas, 256 MiB por archivo descargado y 2 GiB de descargas en total. Los ZIP admiten en conjunto hasta 8192 entradas y 2 GiB extraídos, con un máximo de 256 MiB por archivo extraído. Las rutas de instalación, cachés del launcher, mundos y datos personales se excluyen. El lanzador rechaza rutas fuera de la instancia, enlaces y extensiones ejecutables dentro de los ZIP.
+
+Cuando quieras publicar, instala GitHub CLI e inicia sesión con una cuenta con permiso de escritura en `GusConZ/GCraft.Catalog`. Git debe poder autenticar por HTTPS y tener configurado el nombre y correo del autor. Ejecuta el siguiente comando con la misma selección revisada.
+
+```powershell
+.\tools\Publish-Arkeology.ps1 -Instance $instance -Publish
+```
+
+`-Publish` obtiene `main` en una copia separada, prepara y firma de nuevo contra ese catálogo, publica los archivos nuevos o modificados en una Release con etiqueta propia y sube el catálogo y su firma en un mismo commit. El push es normal. Si `main` cambió durante el proceso y Git rechaza el push, el catálogo vigente sigue intacto. Las Releases anteriores deben conservarse mientras el catálogo enlace archivos de ellas. La instancia de pruebas se usa como origen de solo lectura.
 
 ### Configuraciones por modpack
 

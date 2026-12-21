@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
 using System.Windows.Input;
+using GCraft.Core.Catalog;
 using GCraft.Core.Minecraft;
 
 namespace GCraft.App.ViewModels;
@@ -39,13 +40,20 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
         : "";
     public Task Running { get; private set; } = Task.CompletedTask;
 
-    public Task InstallAsync()
+    public Task InstallAsync(string version = MinecraftCompatibility.DefaultVersion)
     {
         if (installer is null || !install.CanExecute(null)) return Task.CompletedTask;
-        return Running = RunAsync(installer);
+        return Running = RunAsync((progress, token) => installer.InstallAsync(version, progress, token));
     }
 
-    private async Task RunAsync(IVanillaInstaller service)
+    public Task InstallAsync(CatalogServer server, IProgress<InstallationProgress>? playProgress = null)
+    {
+        if (installer is null || !install.CanExecute(null)) return Task.CompletedTask;
+        return Running = RunAsync((progress, token) => installer.InstallAsync(server, progress, token), playProgress);
+    }
+
+    private async Task RunAsync(Func<IProgress<InstallationProgress>, CancellationToken, Task<MinecraftInstallation>> prepare,
+        IProgress<InstallationProgress>? playProgress = null)
     {
         using var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         operation = current;
@@ -58,12 +66,13 @@ public sealed class InstallationViewModel : INotifyPropertyChanged
             if (operation != current || current.IsCancellationRequested) return;
             progress = value;
             Status = value.TotalBytes == 0 ? "Validando los manifiestos oficiales…" :
-                value.Verifying ? "Verificando la instalación…" : "Instalando y verificando archivos…";
+                value.Verifying ? "Verificando la instalación…" : "Descargando Minecraft y Java…";
             Changed();
+            playProgress?.Report(value);
         });
         try
         {
-            var result = await service.InstallAsync(reporter, current.Token);
+            var result = await prepare(reporter, current.Token);
             current.Token.ThrowIfCancellationRequested();
             Verified = result;
             progress = reporter.Latest;

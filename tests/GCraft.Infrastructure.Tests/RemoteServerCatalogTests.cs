@@ -34,6 +34,40 @@ public sealed class RemoteServerCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task IconIndexRequiresAValidSignature()
+    {
+        var transport = Signed("""
+            {"schema":1,"icons":{"arkeology":{
+            "url":"https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/servers/arkeology/icon.jpg",
+            "size":3,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}
+            """);
+        using var service = Open(transport);
+        var index = await service.LoadIconIndexAsync(Token);
+        Assert.Equal(3, index["arkeology"].Size);
+        Assert.Contains(Url.Replace("catalog.json", "server-icons.json.sig"), transport.Requests);
+        transport.Bytes = [.. transport.Bytes, (byte)' '];
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadIconIndexAsync(Token));
+    }
+
+    [Fact]
+    public async Task IconDownloadChecksServerPathSizeAndHash()
+    {
+        byte[] bytes = [1, 2, 3];
+        var icon = new CatalogIcon(
+            "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/servers/arkeology/icon.jpg",
+            bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)));
+        var transport = new Transport { Bytes = bytes };
+        using var service = Open(transport);
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadIconAsync("sur", icon, Token));
+        Assert.Empty(transport.Requests);
+        Assert.Equal(bytes, await service.LoadIconAsync("arkeology", icon, Token));
+        transport.Bytes = [1, 2, 4];
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadIconAsync("arkeology", icon, Token));
+        transport.Bytes = [1, 2];
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadIconAsync("arkeology", icon, Token));
+    }
+
+    [Fact]
     public async Task SignedPackRecognizesOptionalExtras()
     {
         var json = """
@@ -48,6 +82,50 @@ public sealed class RemoteServerCatalogTests : IDisposable
         var result = await service.LoadAsync(progress, Token);
         Assert.Equal("test.json", Assert.Single(Assert.Single(result.Catalog.Servers).Pack!.Configs).File);
         transport.Bytes = Encoding.UTF8.GetBytes(json.Replace("test.json", "other.json"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
+    }
+
+    [Fact]
+    public async Task LocalAuthorizationAndReleaseNamespaceAreCoveredByTheCatalogSignature()
+    {
+        var hash = new string('a', 64);
+        var url = $"{CatalogReleaseAssets.BaseUrl}otra-zona-{new string('1', 32)}/bundles-{hash}.zip";
+        var json = $$$"""
+            {"schema":2,"servers":[{"id":"otra-zona","name":"Otra zona","host":"otra.test","port":25565,
+            "minecraftVersion":"1.21.1","allowLocalProfiles":true,"pack":{"loader":"vanilla","version":null,
+            "mods":[],"useReleaseAssets":true,"bundles":[{"file":"extras.zip","url":"{{{url}}}","size":30,"sha256":"{{{hash}}}"}]}}]}
+            """;
+        var transport = Signed(json);
+        using var service = Open(transport);
+        var server = Assert.Single((await service.LoadAsync(progress, Token)).Catalog.Servers);
+        Assert.True(server.AcceptsLocalProfiles());
+        Assert.Equal(url, Assert.Single(server.Pack!.Bundles).Url);
+
+        transport.Bytes = Encoding.UTF8.GetBytes(json.Replace("\"allowLocalProfiles\":true", "\"allowLocalProfiles\":false"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
+        using var mixedPack = Open(Signed(json.Replace("/otra-zona-", "/arkeology-")));
+        await Assert.ThrowsAsync<InvalidDataException>(() => mixedPack.LoadAsync(progress, Token));
+    }
+
+    [Fact]
+    public async Task SignatureCoversReleaseBundlesAndOldCatalogsMayOmitThem()
+    {
+        const string prior = """
+            {"schema":2,"servers":[{"id":"arkeology","name":"Arkeology","host":"sur.test","port":34929,
+            "minecraftVersion":"1.21.1","pack":{"loader":"fabric","version":"0.20.1","mods":[],"useReleaseAssets":true}}]}
+            """;
+        var digest = new string('a', 64);
+        var url = $"{CatalogReleaseAssets.BaseUrl}arkeology-{new string('1', 32)}/bundles-{digest}.zip";
+        var updated = prior.Replace("\"useReleaseAssets\":true",
+            $$""" "useReleaseAssets":true,"bundles":[{"file":"defaults.zip","url":"{{url}}","size":40,"sha256":"{{digest}}"}] """);
+
+        using var legacy = Open(Signed(prior));
+        Assert.Empty(Assert.Single((await legacy.LoadAsync(progress, Token)).Catalog.Servers).Pack!.Bundles);
+        var transport = Signed(updated);
+        using var service = Open(transport);
+        var pack = Assert.Single((await service.LoadAsync(progress, Token)).Catalog.Servers).Pack!;
+        Assert.Equal(url, Assert.Single(pack.Bundles).Url);
+        transport.Bytes = Encoding.UTF8.GetBytes(updated.Replace("defaults.zip", "changed.zip"));
         await Assert.ThrowsAsync<InvalidDataException>(() => service.LoadAsync(progress, Token));
     }
 
@@ -87,6 +165,19 @@ public sealed class RemoteServerCatalogTests : IDisposable
         Assert.Equal([Url, Url + ".sig"], transport.Requests);
         Assert.Equal([CatalogStage.Downloading, CatalogStage.DownloadingSignature, CatalogStage.Verifying], progress.Stages);
         Assert.True(File.Exists(CacheFile));
+    }
+
+    [Fact]
+    public async Task StartsSignatureRequestWhileTheCatalogResponseIsPending()
+    {
+        var transport = Signed();
+        transport.WaitForSignature = true;
+        using var service = Open(transport);
+
+        var result = await service.LoadAsync(progress, Token);
+
+        Assert.Equal(CatalogOrigin.Remote, result.Origin);
+        Assert.Equal([Url, Url + ".sig"], transport.Requests);
     }
 
     [Theory]
@@ -188,7 +279,7 @@ public sealed class RemoteServerCatalogTests : IDisposable
         var redirect = new Transport { Status = HttpStatusCode.Redirect };
         using var other = Open(redirect, Url.Replace("catalog.json", "other.json"));
         await Assert.ThrowsAsync<HttpRequestException>(() => other.LoadAsync(progress, Token));
-        Assert.Single(redirect.Requests);
+        Assert.Equal(2, redirect.Requests.Count);
     }
 
     [Theory]
@@ -221,7 +312,7 @@ public sealed class RemoteServerCatalogTests : IDisposable
         await waiting.Started.Task.WaitAsync(TimeSpan.FromSeconds(4), Token);
         stop.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
-        Assert.Equal(CatalogStage.Downloading, progress.Stages.Last());
+        Assert.Equal(CatalogStage.DownloadingSignature, progress.Stages.Last());
     }
 
     public void Dispose()
@@ -243,7 +334,9 @@ public sealed class RemoteServerCatalogTests : IDisposable
         public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
         public bool Chunked { get; set; }
         public bool Stall { get; init; }
+        public bool WaitForSignature { get; set; }
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private TaskCompletionSource SignatureRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public List<string> Requests { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
@@ -252,7 +345,10 @@ public sealed class RemoteServerCatalogTests : IDisposable
             Requests.Add(url);
             Started.TrySetResult();
             if (Stall) await Task.Delay(Timeout.Infinite, token);
-            var payload = url.EndsWith(".sig", StringComparison.Ordinal) ? Signature : Bytes;
+            var isSignature = url.EndsWith(".sig", StringComparison.Ordinal);
+            if (isSignature) SignatureRequested.TrySetResult();
+            if (WaitForSignature && !isSignature) await SignatureRequested.Task.WaitAsync(token);
+            var payload = isSignature ? Signature : Bytes;
             var response = new HttpResponseMessage(Status) { Content = new ByteArrayContent(payload) };
             if (Chunked) response.Content.Headers.ContentLength = null;
             if (Status == HttpStatusCode.Redirect) response.Headers.Location = new Uri("https://other.example.org/");

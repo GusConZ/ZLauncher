@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 using GCraft.Core.Catalog;
 using GCraft.Core.Minecraft;
 using GCraft.Minecraft.Modpacks;
@@ -83,6 +85,22 @@ public sealed class ModSynchronizerTests : IInstallationSource, IDisposable
         return new("client.json", url, bytes.Length, Convert.ToHexStringLower(SHA256.HashData(bytes)));
     }
 
+    private ClientMod Bundle(string file, IEnumerable<(string Path, string Text)> entries)
+    {
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (path, value) in entries)
+            {
+                using var writer = new StreamWriter(archive.CreateEntry(path).Open(), Encoding.UTF8);
+                writer.Write(value);
+            }
+        var bytes = stream.ToArray();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        var url = $"{CatalogReleaseAssets.BaseUrl}arkeology-{new string('1', 32)}/bundles-{hash}.zip";
+        files[url] = bytes;
+        return new(file, url, bytes.Length, hash);
+    }
+
     [Fact]
     public async Task UpdatesDefaultsRepairsZipAndKeepsLocalChanges()
     {
@@ -107,6 +125,162 @@ public sealed class ModSynchronizerTests : IInstallationSource, IDisposable
         await Apply();
         Assert.Equal("personal", File.ReadAllText(settings));
         Assert.Equal(5, transfers);
+    }
+
+    [Fact]
+    public async Task ReleaseSnapshotUpdatesAndRemovesOnlyManagedUnmodifiedExtras()
+    {
+        ClientMod Asset(string category, string name, byte value)
+        {
+            byte[] bytes = [value];
+            var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            var url = $"{CatalogReleaseAssets.BaseUrl}arkeology-{new string('1', 32)}/{category}-{hash}{Path.GetExtension(name)}";
+            files[url] = bytes;
+            return new(name, url, bytes.Length, hash);
+        }
+
+        var shader = Asset("shaderpacks", "test.zip", 1);
+        var settings = Asset("shaderpacks", "test.zip.txt", 2);
+        var textures = Asset("resourcepacks", "texture.zip", 3);
+        var pack = new ClientPack("fabric", "0.20.1", [])
+        {
+            UseReleaseAssets = true, ShaderPacks = [shader, settings], ResourcePacks = [textures]
+        };
+        var sync = new ModSynchronizer(this);
+        Task Apply(ClientPack snapshot) => sync.SynchronizeAsync(root.FullName, snapshot, progress, Token, "arkeology");
+        await Apply(pack);
+        var shaderFolder = Path.Combine(root.FullName, "shaderpacks");
+        var settingsPath = Path.Combine(shaderFolder, settings.File);
+        File.WriteAllText(settingsPath, "ajuste personal");
+        File.WriteAllText(Path.Combine(shaderFolder, "otro.txt"), "archivo personal");
+        await Apply(pack with { ShaderPacks = [Asset("shaderpacks", shader.File, 4)], ResourcePacks = [] });
+
+        Assert.Equal("ajuste personal", File.ReadAllText(settingsPath));
+        Assert.Equal("archivo personal", File.ReadAllText(Path.Combine(shaderFolder, "otro.txt")));
+        Assert.False(File.Exists(Path.Combine(root.FullName, "resourcepacks", textures.File)));
+        Assert.Equal(new byte[] { 4 }, File.ReadAllBytes(Path.Combine(shaderFolder, shader.File)));
+        await Apply(pack with { ShaderPacks = [], ResourcePacks = [] });
+        Assert.False(File.Exists(Path.Combine(shaderFolder, shader.File)));
+        Assert.Equal(4, transfers);
+    }
+
+    [Fact]
+    public async Task SyncsAndRemovesNestedReleaseConfigsWithoutFlatteningOrOverwritingEdits()
+    {
+        ClientMod ConfigAsset(string name, byte value)
+        {
+            byte[] bytes = [value];
+            var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            var url = $"{CatalogReleaseAssets.BaseUrl}arkeology-{new string('1', 32)}/configs-{hash}.json5";
+            files[url] = bytes;
+            return new(name, url, bytes.Length, hash);
+        }
+
+        var pack = new ClientPack("fabric", "0.20.1", [])
+        {
+            UseReleaseAssets = true,
+            Configs = [ConfigAsset("capes.json5", 1), ConfigAsset("yosbr/config/capes.json5", 2)]
+        };
+        var sync = new ModSynchronizer(this);
+        Task Apply(ClientPack snapshot) => sync.SynchronizeAsync(root.FullName, snapshot, progress, Token, "arkeology");
+        await Apply(pack);
+        var first = Path.Combine(root.FullName, "config", "capes.json5");
+        var second = Path.Combine(root.FullName, "config", "yosbr", "config", "capes.json5");
+
+        Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(first));
+        Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(second));
+        File.WriteAllText(first, "personal");
+        await Apply(pack with { Configs = [ConfigAsset("yosbr/config/capes.json5", 3)] });
+        Assert.Equal(new byte[] { 3 }, File.ReadAllBytes(second));
+        await Apply(pack with { Configs = [] });
+        Assert.Equal("personal", File.ReadAllText(first));
+        Assert.False(File.Exists(second));
+    }
+
+    [Fact]
+    public async Task AppliesExplicitRootOptionsWhenTheCatalogVersionChanges()
+    {
+        ClientMod Options(byte value)
+        {
+            byte[] bytes = [value];
+            var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            var url = $"{CatalogReleaseAssets.BaseUrl}arkeology-{new string('1', 32)}/root-{hash}.txt";
+            files[url] = bytes;
+            return new("options.txt", url, bytes.Length, hash);
+        }
+        var path = Path.Combine(root.FullName, "options.txt");
+        File.WriteAllText(path, "anterior");
+        var pack = new ClientPack("fabric", "0.20.1", []) { UseReleaseAssets = true, Options = Options(1) };
+        var sync = new ModSynchronizer(this);
+        Task Apply(ClientPack snapshot) => sync.SynchronizeAsync(root.FullName, snapshot, progress, Token, "arkeology");
+        await Apply(pack);
+        Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(path));
+        File.WriteAllText(path, "ajuste local");
+        await Apply(pack);
+        Assert.Equal("ajuste local", File.ReadAllText(path));
+        await Apply(pack with { Options = Options(2) });
+        Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(path));
+        Assert.Equal(2, transfers);
+    }
+
+    [Fact]
+    public async Task InstallsMoreThan256BundledFilesWithTheirPathsAndReusesVerifiedArchives()
+    {
+        var entries = Enumerable.Range(0, 300).Select(i => ($"config/nested/{i:D3}.txt", i.ToString()));
+        var defaults = Bundle("config.zip", entries);
+        var extras = Bundle("extras.zip",
+            [("emotes/Fast Turn.emotecraft", "demo"), ("TrashSlotSaveState.json", "{}"), ("options.txt", "keys")]);
+        var pack = new ClientPack("fabric", "0.20.1", []) { UseReleaseAssets = true, Bundles = [defaults, extras] };
+        var sync = new ModSynchronizer(this);
+        Task Apply(ClientPack snapshot) => sync.SynchronizeAsync(root.FullName, snapshot, progress, Token, "arkeology");
+
+        await Apply(pack);
+        Assert.Equal(300, Directory.GetFiles(Path.Combine(root.FullName, "config", "nested")).Length);
+        Assert.Equal("299", File.ReadAllText(Path.Combine(root.FullName, "config", "nested", "299.txt")));
+        Assert.Equal("demo", File.ReadAllText(Path.Combine(root.FullName, "emotes", "Fast Turn.emotecraft")));
+        Assert.Equal("{}", File.ReadAllText(Path.Combine(root.FullName, "TrashSlotSaveState.json")));
+        Assert.Equal("keys", File.ReadAllText(Path.Combine(root.FullName, "options.txt")));
+
+        await Apply(pack);
+        Assert.Equal(2, transfers);
+        File.WriteAllText(Path.Combine(root.FullName, "config", "nested", "001.txt"), "ajuste personal");
+        await Apply(pack with { Bundles = [Bundle("config.zip", [("config/nested/000.txt", "nuevo")])] });
+        Assert.Equal(3, transfers);
+        Assert.Equal("nuevo", File.ReadAllText(Path.Combine(root.FullName, "config", "nested", "000.txt")));
+        Assert.Equal("ajuste personal", File.ReadAllText(Path.Combine(root.FullName, "config", "nested", "001.txt")));
+        Assert.False(File.Exists(Path.Combine(root.FullName, "config", "nested", "299.txt")));
+        Assert.False(File.Exists(Path.Combine(root.FullName, "emotes", "Fast Turn.emotecraft")));
+        Assert.False(File.Exists(Path.Combine(root.FullName, "TrashSlotSaveState.json")));
+        Assert.Equal("keys", File.ReadAllText(Path.Combine(root.FullName, "options.txt")));
+    }
+
+    [Theory]
+    [InlineData("../escape.txt")]
+    [InlineData("/config/escape.txt")]
+    [InlineData("config\\escape.txt")]
+    [InlineData("config/AUX.txt")]
+    [InlineData("logs/latest.log")]
+    [InlineData("mods/indirect.jar")]
+    [InlineData("extras/install.ps1")]
+    public async Task RejectsUnsafePathsInSignedBundleBeforeApplyingFiles(string path)
+    {
+        var bundle = Bundle("extras.zip", [("config/valid.txt", "staged"), (path, "unsafe")]);
+        var pack = new ClientPack("fabric", "0.20.1", []) { UseReleaseAssets = true, Bundles = [bundle] };
+        await Assert.ThrowsAsync<InvalidDataException>(() => new ModSynchronizer(this)
+            .SynchronizeAsync(root.FullName, pack, progress, Token, "arkeology"));
+        Assert.False(File.Exists(Path.Combine(root.FullName, "config", "valid.txt")));
+        Assert.Empty(root.GetDirectories(".gcraft-stage-*"));
+    }
+
+    [Fact]
+    public async Task RejectsCaseInsensitiveDuplicatesAcrossSignedBundles()
+    {
+        var first = Bundle("first.zip", [("config/demo.txt", "one")]);
+        var second = Bundle("second.zip", [("config/DEMO.txt", "two")]);
+        var pack = new ClientPack("fabric", "0.20.1", []) { UseReleaseAssets = true, Bundles = [first, second] };
+        await Assert.ThrowsAsync<InvalidDataException>(() => new ModSynchronizer(this)
+            .SynchronizeAsync(root.FullName, pack, progress, Token, "arkeology"));
+        Assert.False(File.Exists(Path.Combine(root.FullName, "config", "demo.txt")));
     }
 
     [Fact]

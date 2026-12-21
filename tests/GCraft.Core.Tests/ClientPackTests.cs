@@ -82,6 +82,77 @@ public sealed class ClientPackTests
     }
 
     [Fact]
+    public void ReleaseAssetsAreBoundToTheirServerAndSignedCategoryAndHash()
+    {
+        var tag = new string('1', 32);
+        var digest = new string('a', 64);
+        var settings = new ClientMod("MyShader.zip.txt",
+            $"{CatalogReleaseAssets.BaseUrl}arkeology-{tag}/shaderpacks-{digest}.txt", 20, digest);
+        var mod = Mod with { Url = $"{CatalogReleaseAssets.BaseUrl}arkeology-{tag}/mods-{digest}.jar" };
+        var pack = new ClientPack("fabric", "0.20.1", [mod]) { UseReleaseAssets = true, ShaderPacks = [settings] };
+        pack.Validate("1.21.1", "arkeology");
+        Assert.Throws<InvalidDataException>(() => pack.Validate("1.21.1", "otro"));
+        var other = pack with
+        {
+            Mods = [mod with { Url = mod.Url.Replace("/arkeology-", "/otra-zona-") }],
+            ShaderPacks = [settings with { Url = settings.Url.Replace("/arkeology-", "/otra-zona-") }]
+        };
+        other.Validate("1.21.1", "otra-zona");
+        Assert.Throws<InvalidDataException>(() => other.Validate("1.21.1", "arkeology"));
+        Assert.Throws<InvalidDataException>(() => other.Validate("1.21.1"));
+        Assert.False(CatalogReleaseAssets.IsAssetUrl(mod.Url.Replace("/arkeology-", "/otro--")));
+        Assert.Throws<InvalidDataException>(() => (pack with { Mods = [Mod] }).Validate("1.21.1", "arkeology"));
+        Assert.Throws<InvalidDataException>(() => (pack with { Configs = [settings] }).Validate("1.21.1", "arkeology"));
+        Assert.Throws<InvalidDataException>(() =>
+            (pack with { Mods = [mod with { Sha256 = new string('b', 64) }] }).Validate("1.21.1", "arkeology"));
+    }
+
+    [Fact]
+    public void ReleaseConfigsPreserveNestedJson5PathsButRejectEscapesAndFileDirectoryCollisions()
+    {
+        var digest = new string('a', 64);
+        var url = $"{CatalogReleaseAssets.BaseUrl}arkeology-{new string('1', 32)}/configs-{digest}.json5";
+        var file = new ClientMod("yosbr/config/capes.json5", url, 20, digest);
+        var pack = new ClientPack("fabric", "0.20.1", []) { UseReleaseAssets = true, Configs = [file] };
+        pack.Validate("1.21.1", "arkeology");
+
+        foreach (var path in new[] { "../capes.json5", "/capes.json5", "a//capes.json5", "a/COM1/capes.json5", "a./capes.json5" })
+            Assert.Throws<InvalidDataException>(() =>
+                (pack with { Configs = [file with { File = path }] }).Validate("1.21.1", "arkeology"));
+        Assert.Throws<InvalidDataException>(() =>
+            (pack with { Configs = [file, file with { File = file.File + "/nested.json5" }] })
+                .Validate("1.21.1", "arkeology"));
+    }
+
+    [Fact]
+    public void ReleaseSnapshotAllowsExactRootOptionsAndShaderNamesWithSpaces()
+    {
+        var tag = new string('1', 32);
+        var digest = new string('a', 64);
+        var prefix = $"{CatalogReleaseAssets.BaseUrl}arkeology-{tag}/";
+        var options = new ClientMod("options.txt", prefix + $"root-{digest}.txt", 20, digest);
+        var shader = new ClientMod("Mellow v3.5.1.zip", prefix + $"shaderpacks-{digest}.zip", 20, digest);
+        var pack = new ClientPack("fabric", "0.20.1", []) { UseReleaseAssets = true, Options = options, ShaderPacks = [shader] };
+        pack.Validate("1.21.1", "arkeology");
+        Assert.Throws<InvalidDataException>(() =>
+            (pack with { Options = options with { File = "servers.dat" } }).Validate("1.21.1", "arkeology"));
+        Assert.Throws<InvalidDataException>(() =>
+            (pack with { ShaderPacks = [shader with { File = "NUL .zip" }] }).Validate("1.21.1", "arkeology"));
+    }
+
+    [Fact]
+    public void CatalogSelectsOnlyVerifiedRuntimeCombinations()
+    {
+        new ClientPack("vanilla", null, []).Validate("1.21");
+        new ClientPack("vanilla", null, []).Validate("1.21.1");
+        new ClientPack("neoforge", "21.1.209", []).Validate("1.21.1");
+        Assert.Throws<InvalidDataException>(() => new ClientPack("vanilla", null, [Mod]).Validate("1.21"));
+        Assert.Throws<InvalidDataException>(() => new ClientPack("vanilla", "1.21", []).Validate("1.21"));
+        Assert.Throws<InvalidDataException>(() => new ClientPack("neoforge", "21.1.209", []).Validate("1.21"));
+        Assert.Throws<InvalidDataException>(() => new ClientPack("neoforge", "21.1.210", []).Validate("1.21.1"));
+    }
+
+    [Fact]
     public void RejectsUntrustedOriginsOversizedDownloadsAndInvalidDigests()
     {
         foreach (var invalid in new[] { Mod with { Size = 0 }, Mod with { Size = long.MaxValue },

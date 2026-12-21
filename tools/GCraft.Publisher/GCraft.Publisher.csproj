@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>PublicarModpack</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/GCraft.Infrastructure/GCraft.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/GCraft.Minecraft/GCraft.Minecraft.csproj" />
+    <InternalsVisibleTo Include="GCraft.App.Tests" />
+  </ItemGroup>
+</Project>

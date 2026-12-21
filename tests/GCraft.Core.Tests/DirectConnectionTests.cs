@@ -21,6 +21,16 @@ public sealed class DirectConnectionTests : ILocalProfilePolicy
     }
 
     [Fact]
+    public void RequestsTheCatalogVersionWhenAnotherSupportedInstallationIsActive()
+    {
+        var request = Create(version: "1.21");
+        var updated = request with { Instance = request.Instance! with { MinecraftVersion = "1.21" } };
+        Assert.Equal(ConnectionRequirement.VerifiedInstallation, updated.Requirement);
+        var installation = updated.Installation! with { Version = new("1.21", "release", 21) };
+        Assert.Equal(ConnectionRequirement.Ready, (updated with { Installation = installation }).Requirement);
+    }
+
+    [Fact]
     public void RequiresAllInputsAndTheExactCatalogEntry()
     {
         var request = Create();

@@ -2,18 +2,18 @@ using GCraft.Core.Catalog;
 
 namespace GCraft.Core.Profiles;
 
-/// <summary>Selección local explícita para el servidor privado del administrador.</summary>
-public sealed class ArkeologyProfile : ILocalProfilePolicy
+/// <summary>Vincula el perfil local elegido a los servidores autorizados en el catálogo vigente.</summary>
+public sealed class CatalogLocalProfiles : ILocalProfilePolicy
 {
-    public const string ServerId = "arkeology";
-    private volatile CatalogServer? destination;
+    private volatile ServerCatalog? authorizedCatalog;
 
-    public void Bind(CatalogResult? result) => destination =
+    public void Bind(CatalogResult? result) => authorizedCatalog =
         result?.Origin is CatalogOrigin.Remote or CatalogOrigin.RemoteWithoutCache
-            ? result.Catalog.Servers.SingleOrDefault(s => s.Id == ServerId && s.Pack is not null)
+            ? result.Catalog
             : null;
 
-    public bool Matches(CatalogServer server) => destination == server;
+    public bool Matches(CatalogServer server) => server.AcceptsLocalProfiles() &&
+        authorizedCatalog?.Servers.Contains(server) == true;
 
     private volatile LocalProfileName? selected;
 

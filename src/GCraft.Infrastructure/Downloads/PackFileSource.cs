@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using GCraft.Core.Catalog;
 using GCraft.Core.Minecraft;
 
 namespace GCraft.Infrastructure.Downloads;
@@ -21,24 +22,35 @@ public sealed class PackFileSource : IResumableInstallationSource, IDisposable
     public bool IsAllowed(Uri source) =>
         source.IsAbsoluteUri && source.Scheme == Uri.UriSchemeHttps && source.IsDefaultPort &&
         source.UserInfo.Length == 0 && source.Query.Length == 0 && source.Fragment.Length == 0 &&
-        (source.Host is "maven.fabricmc.net" or "maven.minecraftforge.net" or
+        (source.Host is "maven.fabricmc.net" or "maven.minecraftforge.net" or "maven.neoforged.net" or
             "libraries.minecraft.net" or "cdn.modrinth.com" ||
             source.Host == "raw.githubusercontent.com" &&
-            source.AbsolutePath.StartsWith("/GusConZ/GCraft.Catalog/", StringComparison.Ordinal));
+            source.AbsolutePath.StartsWith("/GusConZ/GCraft.Catalog/", StringComparison.Ordinal) ||
+            CatalogReleaseAssets.IsAssetUrl(source.OriginalString));
 
-    public Task<Stream> OpenReadAsync(Uri source, CancellationToken token)
+    public async Task<Stream> OpenReadAsync(Uri source, CancellationToken token)
     {
         if (!IsAllowed(source)) throw new InvalidDataException("Origen de paquete no permitido.");
-        return client.GetStreamAsync(source, token);
+        if (!CatalogReleaseAssets.IsAssetUrl(source.OriginalString))
+            return await client.GetStreamAsync(source, token);
+        var response = await SendAsync(source, 0, token);
+        try
+        {
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStreamAsync(token);
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
     }
 
     public async Task TransferAsync(Uri source, long offset, long size, Func<Stream, bool, Task> consume,
         CancellationToken cancellationToken)
     {
         if (!IsAllowed(source)) throw new InvalidDataException("Origen de paquete no permitido.");
-        using var request = new HttpRequestMessage(HttpMethod.Get, source);
-        if (offset > 0) request.Headers.Range = new RangeHeaderValue(offset, null);
-        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var response = await SendAsync(source, offset, cancellationToken);
         if (offset > 0 && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
         {
             response.Dispose();
@@ -57,6 +69,28 @@ public sealed class PackFileSource : IResumableInstallationSource, IDisposable
             throw new InvalidDataException("Longitud de descarga incorrecta.");
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         await consume(stream, resumed);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(Uri source, long offset, CancellationToken token)
+    {
+        var response = await GetAsync(source);
+        if (!CatalogReleaseAssets.IsAssetUrl(source.OriginalString) ||
+            response.StatusCode is not (HttpStatusCode.Found or HttpStatusCode.TemporaryRedirect))
+            return response;
+
+        var destination = response.Headers.Location;
+        response.Dispose();
+        if (destination is not { IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true, UserInfo.Length: 0,
+                Fragment.Length: 0, IdnHost: "release-assets.githubusercontent.com" or "objects.githubusercontent.com" })
+            throw new InvalidDataException("Redirección del archivo del modpack no permitida.");
+        return await GetAsync(destination);
+
+        async Task<HttpResponseMessage> GetAsync(Uri address)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, address);
+            if (offset > 0) request.Headers.Range = new RangeHeaderValue(offset, null);
+            return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        }
     }
 
     public void Dispose() => client.Dispose();
