@@ -15,6 +15,35 @@ Configura un entorno de GitHub llamado `release`. Limítalo a las etiquetas prot
 
 Usa una clave de producción propia del launcher y conserva una copia privada de forma segura. Las compilaciones instalan la clave pública con la que verifican futuras versiones. Para sustituir esa clave en este diseño se necesita un nuevo instalador distribuido por un canal de confianza.
 
+### Prueba de actualización 0.15.1 → 0.15.2
+
+El instalador local 0.15.1 apunta al repositorio público **GusConZ/ZLauncher**. El entorno `release` ya está configurado en **Settings → Environments** y admite etiquetas `v*`. La clave del canal es distinta de la del catálogo de modpacks.
+
+Si necesitas restablecer la configuración del entorno, abre PowerShell 7 en la raíz del proyecto con la misma cuenta de Windows que preparó la 0.15.1 y una sesión activa de GitHub CLI. La clave privada se envía por la entrada estándar de GitHub CLI y su copia local permanece protegida por DPAPI.
+
+```powershell
+$repo = 'GusConZ/ZLauncher'
+$public = (Get-Content -LiteralPath 'artifacts/launcher-update-signing/launcher-public.txt' -Raw).Trim()
+gh variable set ZL_RELEASE_PUBLIC_KEY --env release --repo $repo --body $public
+if ($LASTEXITCODE) { throw 'No se pudo configurar la clave pública.' }
+
+$protectedKey = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath 'artifacts/launcher-update-signing/launcher.dpapi').Path)
+$privateKey = [Security.Cryptography.ProtectedData]::Unprotect(
+    $protectedKey, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+try {
+    [Convert]::ToBase64String($privateKey) |
+        gh secret set ZL_RELEASE_SIGNING_KEY --env release --repo $repo
+    if ($LASTEXITCODE) { throw 'No se pudo configurar el secreto de firma.' }
+} finally {
+    [Array]::Clear($privateKey, 0, $privateKey.Length)
+}
+```
+
+1. Instala 0.15.1 una vez con el instalador local. Si abres ZL antes de que el canal tenga una release con su índice y firma, puede mostrar un aviso y abrir la versión instalada.
+2. Cuando apruebes tus cambios de 0.15.2, etiqueta su commit en la rama predeterminada como `v0.15.2`. Ejecuta **Preparar Release de ZL** sobre la etiqueta.
+3. Publica el borrador como **Latest**. Déjalo fuera de la categoría **Pre-release** de GitHub porque el cliente consulta `/releases/latest/download/`.
+4. Abre la 0.15.1. Debe mostrar el progreso, aplicar 0.15.2 y reiniciar ZL. Comprueba que conserva el perfil y la instancia de Arkeology.
+
 ## Preparar una versión
 
 1. Una vez autorizado el envío a GitHub, crea una etiqueta estable como `v0.13.0` sobre un commit de la rama predeterminada y publícala.

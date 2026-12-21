@@ -1,10 +1,20 @@
 # Estado
 
+## Fase 15 · ZL 0.15.1 y canal de actualización
+
+- La comprobación se inicia al abrir ZL y la ventana de progreso permanece abierta hasta que termina. Si el canal falla o supera el plazo, ZL avisa y abre la versión instalada.
+- Se preparó el instalador autocontenido x64 de **0.15.1** con destino `GusConZ/ZLauncher` y una clave de actualizaciones independiente del catálogo. Se verificaron el paquete incrustado, el repositorio y la clave pública incorporados, y la firma y el SHA-256 del paquete. La clave privada se guardó con DPAPI en una carpeta local ignorada por Git.
+- Instalador local `artifacts/phase15/update-0.15.1/installer/ZLauncher-win-x64-Setup.exe` (88 995 704 bytes). SHA-256: `efa067dd876ebdf298b673ad31cff83b5f175d8921c5723b91176b2c3a5bfb1c`. Sin firma Authenticode.
+- Release compiló con 0 errores y 0 advertencias. Pasaron 307 pruebas. La instalación de 0.15.1 y el salto real a 0.15.2 quedan pendientes.
+- Se creó el repositorio público [GusConZ/ZLauncher](https://github.com/GusConZ/ZLauncher). GitHub Actions está habilitado. Se verificó el entorno `release` con política de etiquetas `v*`, la variable `ZL_RELEASE_PUBLIC_KEY` coincidente con el canal 0.15.1 y la presencia del secreto `ZL_RELEASE_SIGNING_KEY`. El repositorio quedó vacío, sin ramas ni Releases.
+
 ## Fase 15 · Instalador beta local
 
 - Se preparó ZL **0.15.0** para Windows x64 con .NET autocontenido y Velopack 1.2.161. El instalador se entrega como `artifacts/phase15/beta/ZLauncher-win-x64-Setup.exe` (88 995 702 bytes). SHA-256: `7749f088b971ba78728328d01bdd222b211b10c0d19dd081b94c55514029e11a`.
 - Se comprobó que el instalador contiene exactamente el paquete generado, que ZLauncher y el runtime son x64, y que el paquete coincide con el índice firmado localmente. El instalador carece de firma Authenticode y el canal de actualización de GitHub no se configuró para esta beta.
-- La solución compiló en Release con 0 errores y 0 advertencias. Pasaron las 307 pruebas. Se verificó el instalador sin ejecutarlo. La Fase 15 queda abierta para una prueba de instalación limpia en otra PC y la validación en juego.
+- La solución compiló en Release con 0 errores y 0 advertencias. Pasaron las 307 pruebas. Antes de la entrega se verificó el contenido del instalador.
+- El usuario confirmó la actualización de ZL 0.12.1 a 0.15.0 con el instalador local. ZL abrió con el usuario guardado. Al pulsar **Jugar** entró a Arkeology y, al repetir el arranque, reutilizó el modpack instalado.
+- La Fase 15 queda abierta para la prueba de instalación limpia en otra PC o cuenta de Windows y para validar la actualización automática desde GitHub.
 
 ## PublicarModpack.exe
 

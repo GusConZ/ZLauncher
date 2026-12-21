@@ -1,5 +1,9 @@
 # Decisiones
 
+## Actualización automática al abrir ZL
+
+A partir de 0.15.1, la ventana de actualización muestra el progreso hasta terminar la comprobación. El límite de tiempo, la validación del índice firmado y del paquete, y la apertura de la versión instalada si falla la comprobación siguen aplicándose.
+
 ## Publicador gráfico de modpacks
 
 `PublicarModpack.exe` usa la carpeta donde se ejecuta o la instancia que seleccione el editor. Guarda el ID del servidor en `.zlauncher-publisher.json` dentro de esa carpeta. Omite ese archivo, el propio ejecutable y las rutas de `.zlauncherignore`. `icon.png` se prepara para el índice firmado de iconos como recurso del servidor.

@@ -101,29 +101,26 @@ public partial class App : Application
             publicKey, repository);
         if (updater is null) return;
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        var token = lifetime.Token;
         var label = new TextBlock { Text = "Buscando actualizaciones…", Margin = new Thickness(0, 0, 0, 10) };
         var bar = new ProgressBar { IsIndeterminate = true, Height = 6, Maximum = 100 };
-        var skip = new Button { Content = "Omitir", HorizontalAlignment = HorizontalAlignment.Right,
-            Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 14, 0, 0) };
-        skip.Click += (_, _) => cancellation.Cancel();
         var content = new StackPanel { Margin = new Thickness(18) };
         content.Children.Add(label);
         content.Children.Add(bar);
-        content.Children.Add(skip);
         var window = new Window
         {
             Title = "Actualización de ZL", Width = 340, SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.NoResize,
-            Content = content
+            WindowStyle = WindowStyle.None,
+            Content = new Border
+            {
+                BorderBrush = SystemColors.ActiveBorderBrush,
+                BorderThickness = new Thickness(1),
+                Child = content
+            }
         };
         var completed = false;
-        window.Closing += (_, args) =>
-        {
-            if (completed) return;
-            args.Cancel = true;
-            cancellation.Cancel();
-        };
+        window.Closing += (_, args) => args.Cancel = !completed;
         var previousShutdownMode = ShutdownMode;
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         try
@@ -136,9 +133,9 @@ public partial class App : Application
                 bar.Value = value;
                 label.Text = $"Preparando actualización… {value}%";
             });
-            await Task.Run(() => updater.ApplyIfAvailableAsync(progress, cancellation.Token), cancellation.Token);
+            await Task.Run(() => updater.ApplyIfAvailableAsync(progress, token), token);
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or
             OperationCanceledException or HttpRequestException or CryptographicException or JsonException or FormatException or
             ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or
