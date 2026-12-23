@@ -16,7 +16,6 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
     private Publication? preview;
     private string? work;
     private ServerOption? target;
-    private CatalogServer? previewServer;
     private string keyFile = "";
 
     internal PublisherViewModel(string root, string workRoot)
@@ -25,6 +24,7 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
         this.workRoot = Path.GetFullPath(workRoot);
         Load = new UiAction(LoadAsync, () => !IsBusy);
         Prepare = new UiAction(PrepareAsync, () => CanPrepare);
+        RemoveServer = new UiAction(PrepareRemovalAsync, () => CanEdit && snapshot is not null && Target?.Server is not null);
         Publish = new UiAction(PublishAsync, () => CanPublish);
         Cancel = new UiAction(() => { operation?.Cancel(); return Task.CompletedTask; },
             () => operation is { IsCancellationRequested: false });
@@ -34,6 +34,7 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public ICommand Load { get; }
     public ICommand Prepare { get; }
+    public ICommand RemoveServer { get; }
     public ICommand Publish { get; }
     public ICommand Cancel { get; }
     public string Instance { get; private set; }
@@ -54,7 +55,7 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
     public bool CanEdit => !IsBusy && preview is null;
     public bool CanChangeLocation => !IsBusy;
     public bool IsNew => Target is { Server: null };
-    public bool CanPrepare => CanEdit && snapshot is not null && Target is not null;
+    public bool CanPrepare => CanEdit && snapshot is not null && (IsNew || Target?.Server?.Pack is not null);
     public bool CanPublish => !IsBusy && preview is { HasChanges: true };
     public bool CanDiscard => !IsBusy && preview is not null;
     public string Status { get; private set; } = "Carga el catálogo para elegir el destino.";
@@ -70,7 +71,7 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
     public string InstallationProfile { get; set; } = "";
     public string LoaderProfile { get; set; } = "";
     public bool AllowLocal { get; set; }
-    internal Func<bool>? ConfirmPublication { get; set; }
+    internal Func<Publication, bool>? ConfirmPublication { get; set; }
 
     internal Task InitializeAsync() => LoadAsync();
 
@@ -104,7 +105,6 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
         if (IsBusy) return;
         if (preview is { } plan && work is not null) DeleteStage(work, plan.Staging);
         preview = null;
-        previewServer = null;
         Review = "";
         Status = "Puedes elegir el destino y preparar una vista previa nueva.";
         Notify();
@@ -135,12 +135,11 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
         work = Directory.CreateDirectory(Path.Combine(workRoot, Guid.NewGuid().ToString("N"))).FullName;
         var github = new GitHubPublication(work, Instance);
         snapshot = await github.FetchAsync(Path.Combine(work, "catalog"), token);
-        Servers = snapshot.Servers.Where(server => server.Pack is not null && !server.IsExample())
+        Servers = snapshot.Servers.Where(server => !server.IsExample())
             .Select(server => new ServerOption(server.Name, server)).Append(new("Nuevo servidor…", null)).ToArray();
         var saved = PublisherSettings.Load(Instance).ServerId;
         Target = Servers.FirstOrDefault(option => option.Server?.Id == saved && option.Server is not null);
-        Status = "Selecciona el servidor y pulsa Preparar.";
-        if (Target is not null) Status = "Destino recuperado. Pulsa Preparar para revisar los cambios.";
+        Status = Target is null ? "Selecciona el servidor del catálogo." : "Destino recuperado.";
     });
 
     private Task PrepareAsync()
@@ -157,7 +156,6 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
             var progress = MakeProgress(token);
             var prepared = await Task.Run(() => new PublisherCatalog().PrepareAsync(current, server, option.Server is null,
                 Instance, keyFile, stage, progress, token), token);
-            previewServer = server;
             preview = prepared;
             Review = string.Join(Environment.NewLine, prepared.Review);
             if (option.Server is not null) Remember(server.Id);
@@ -167,19 +165,34 @@ internal sealed class PublisherViewModel : INotifyPropertyChanged
         });
     }
 
+    private Task PrepareRemovalAsync()
+    {
+        if (snapshot is not { } current || work is null || Target?.Server is not { } server) return Task.CompletedTask;
+        var stage = Path.Combine(work, Guid.NewGuid().ToString("N"));
+        return RunAsync("Preparando la retirada del servidor...", async token =>
+        {
+            var prepared = await Task.Run(() => new PublisherCatalog().PrepareRemoval(current, server.Id,
+                keyFile, stage, token), token);
+            preview = prepared;
+            Review = string.Join(Environment.NewLine, prepared.Review);
+            Status = "Retirada preparada y firmada. Revisa la vista previa antes de publicar.";
+        });
+    }
+
     private Task PublishAsync()
     {
         if (!CanPublish || snapshot is not { } current || preview is not { } plan || work is null ||
-            ConfirmPublication?.Invoke() != true) return Task.CompletedTask;
+            ConfirmPublication?.Invoke(plan) != true) return Task.CompletedTask;
         return RunAsync("Preparando la publicación...", async token =>
         {
             preview = null;
             var github = new GitHubPublication(work, Instance);
             var progress = MakeProgress(token);
             await Task.Run(() => github.PublishAsync(current, plan, progress, token), token);
-            var serverId = previewServer?.Id ?? plan.Server;
-            Status = "Publicado en GCraft.Catalog. Ya puedes pulsar Actualizar en ZL.";
-            Remember(serverId);
+            if (plan.RemovedServerName is null) Remember(plan.Server);
+            Status = plan.RemovedServerName is { } removed
+                ? $"{removed} se retiró de GCraft.Catalog. Pulsa Actualizar en ZL."
+                : "Publicado en GCraft.Catalog. Ya puedes pulsar Actualizar en ZL.";
             snapshot = null;
             CleanUp();
         });

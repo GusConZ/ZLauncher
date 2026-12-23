@@ -62,7 +62,8 @@ public partial class App : Application
             LocalProfiles = localProfiles,
             Installation = installation,
             Instances = instances,
-            Catalog = catalog
+            Catalog = catalog,
+            AternosStartPrompt = new AternosStartPrompt(dataRoot)
         };
         var connection = model.Connection;
         var window = new MainWindow { DataContext = model };

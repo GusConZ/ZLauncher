@@ -15,6 +15,7 @@ public sealed record DirectConnection(
     MinecraftInstallation? Installation, LocalProfile? Profile)
 {
     public bool UsesLocalProfile { get; private init; }
+    public bool JoinServer { get; init; } = true;
 
     public static DirectConnection ForLocalProfile(CatalogResult? catalog, CatalogServer? server, GameInstance? instance,
         MinecraftInstallation? installation, LocalProfile? profile) => new(catalog, server, instance, installation, profile)

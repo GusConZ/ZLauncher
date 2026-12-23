@@ -17,6 +17,7 @@ internal sealed record Publication(string Tag, string Server, string Staging, st
     IReadOnlyList<string> Paths, IReadOnlyList<string> Assets, IReadOnlyList<string> Review)
 {
     public bool HasChanges => Paths.Count != 0;
+    public string? RemovedServerName { get; init; }
 }
 
 internal sealed class PublisherCatalog(string publicKey = RemoteServerCatalog.PublisherKey)
@@ -64,6 +65,40 @@ internal sealed class PublisherCatalog(string publicKey = RemoteServerCatalog.Pu
         };
         _ = new ServerCatalog([server]);
         return server;
+    }
+
+    internal Publication PrepareRemoval(Snapshot snapshot, string serverId, string keyFile, string stage,
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var index = snapshot.Servers.ToList().FindIndex(server => server.Id == serverId && !server.IsExample());
+        if (index < 0) throw new InvalidDataException("El servidor seleccionado ya no está en el catálogo.");
+
+        var removed = snapshot.Servers[index];
+        var remaining = snapshot.Servers.Where(server => server.Id != serverId).ToArray();
+        var document = snapshot.Document.DeepClone().AsObject();
+        document["servers"]!.AsArray().RemoveAt(index);
+        document["schema"] = remaining.Any(server => server.Pack is not null) ? 2 : 1;
+
+        using var key = OpenSigningKey(keyFile);
+        Directory.CreateDirectory(stage);
+        var paths = new List<string>();
+        WritePair(stage, "catalog.json", document, key, paths);
+        if (snapshot.Icons.ContainsKey(serverId))
+        {
+            var icons = new Dictionary<string, CatalogIcon>(snapshot.Icons, StringComparer.Ordinal);
+            icons.Remove(serverId);
+            WritePair(stage, "server-icons.json", new IconDocument(1, icons), key, paths);
+        }
+        _ = Read(stage, snapshot.Head);
+        token.ThrowIfCancellationRequested();
+
+        var review = new List<string> { $"Quitar servidor del catálogo: {removed.Name} ({serverId})." };
+        if (remaining.All(server => server.IsExample()))
+            review.Add("Es la última tarjeta visible. El panel de ZL quedará sin servidores.");
+        review.Add("Se conservarán las instancias, los mundos y los archivos de GitHub Releases.");
+        return new($"{serverId}-{Guid.NewGuid():N}", serverId, stage, snapshot.Directory, paths, [], review)
+            { RemovedServerName = removed.Name };
     }
 
     internal async Task<Publication> PrepareAsync(Snapshot snapshot, CatalogServer server, bool create,

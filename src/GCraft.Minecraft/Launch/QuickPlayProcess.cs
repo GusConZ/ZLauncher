@@ -16,7 +16,7 @@ namespace GCraft.Minecraft.Launch;
 internal static class QuickPlayProcess
 {
     internal static Process Build(InstanceLocation location, CatalogServer server, MSession session,
-        LoaderRuntime? runtime = null)
+        LoaderRuntime? runtime = null, bool joinServer = true)
     {
         var installation = location.Installation;
         var shared = new MinecraftPath(installation.Root);
@@ -41,19 +41,19 @@ internal static class QuickPlayProcess
 
         using var document = runtime?.Merge(data) ?? JsonDocument.Parse(data);
         using var version = new JsonVersion(document, new JsonVersionParserOptions { SkipError = false });
-        return BuildProcess(paths, installation.JavaExecutable, version, server, session);
+        return BuildProcess(paths, installation.JavaExecutable, version, server, session, joinServer);
     }
 
     internal static Process BuildProcess(MinecraftPath paths, string java, JsonVersion version,
-        CatalogServer server, MSession session)
+        CatalogServer server, MSession session, bool joinServer = true)
     {
         if (!(server.Pack?.Supports(version.Id) ?? MinecraftCompatibility.SupportsVersion(version.Id)) ||
             version.Type != "release" ||
             version.JavaVersion?.MajorVersion != MinecraftCompatibility.RequiredJava(version.Id).ToString(System.Globalization.CultureInfo.InvariantCulture) ||
             server.MinecraftVersion != version.Id ||
-            !version.GetGameArguments(false).Any(a => a.Values.SequenceEqual(
-                ["--quickPlayMultiplayer", "${quickPlayMultiplayer}"])))
-            throw new InvalidDataException("La versión no admite la conexión directa de GCraft.");
+            (joinServer && !version.GetGameArguments(false).Any(a => a.Values.SequenceEqual(
+                ["--quickPlayMultiplayer", "${quickPlayMultiplayer}"]))))
+            throw new InvalidDataException("La versión no admite el inicio solicitado.");
 
         var natives = Path.Combine(paths.BasePath, "natives");
         if (Path.Exists(natives) && (!Directory.Exists(natives) ||
@@ -69,7 +69,7 @@ internal static class QuickPlayProcess
             JavaPath = java,
             NativesDirectory = natives,
             Session = session,
-            ExtraGameArguments = [new MArgument(["--quickPlayMultiplayer", destination])]
+            ExtraGameArguments = joinServer ? [new MArgument(["--quickPlayMultiplayer", destination])] : []
         };
         var builder = new MinecraftProcessBuilder(new RulesEvaluator(),
             new RulesEvaluatorContext(LauncherOSRule.Current), options);

@@ -1,12 +1,20 @@
 # Decisiones
 
+## Inicio asistido de servidores Aternos
+
+**Jugar** usa una consulta nueva sobre la entrada del catálogo verificado. Una consulta inconclusa ofrece **Reintentar**. Un resultado de desconexión para un host de Aternos ofrece **Encender servidor**, que abre el panel oficial para que una persona con permiso de inicio pulse **Iniciar**. La espera es cancelable y requiere dos respuestas consecutivas en línea. ZL verifica de nuevo la autorización y el destino del catálogo antes de seguir con el lanzamiento.
+
+La ventana usa WebView2 y permite guardar por usuario la preferencia de abrir el navegador predeterminado. El perfil web queda en los datos locales de ZL y las credenciales se gestionan en el navegador. La vista integrada restringe la navegación principal a HTTPS en Aternos y permite salir al navegador del sistema desde el diálogo.
+
+**Omitir y jugar** aparece en el panel principal cuando hay un servidor seleccionado y Minecraft está cerrado y sin preparar. La opción sigue visible al cancelar la espera de Aternos. Reutiliza la validación del catálogo, la autorización del perfil y la preparación de la instancia seleccionada. Guarda el servidor en Multijugador y abre el menú de Minecraft sin solicitar conexión automática. La vista integrada comunica una preferencia de color oscuro a Aternos.
+
 ## Estado de los servidores
 
-Después de validar el catálogo, ZL consulta en segundo plano el estado de Minecraft Java en el host y puerto publicados. Hay una consulta por servidor al cargar la lista y una al pulsar **Actualizar**. La consulta es informativa y queda separada de la acción **Jugar**. El servidor puede informar sus jugadores y plazas. Una respuesta de apagado o una conexión rechazada se muestra como «Desconectado». Un fallo de red, una respuesta inválida o un vencimiento del plazo se muestra como «Sin respuesta».
+Después de validar el catálogo, ZL consulta en segundo plano el estado de Minecraft Java en el host y puerto publicados. Usa el protocolo de la versión del catálogo cuando la reconoce. Al cargar la lista y al pulsar **Actualizar**, realiza hasta tres intentos por servidor, con una pausa de 350 ms entre intentos fallidos. La consulta es informativa y queda separada de la acción **Jugar**. La tarjeta muestra tres puntos animados mientras espera. Una respuesta válida puede incluir los jugadores y plazas, una respuesta de apagado o una conexión rechazada se muestra como «Desconectado» y, si se agotan los intentos, aparece «Sin respuesta».
 
 ## Actualización automática al abrir ZL
 
-A partir de 0.15.2, ZL consulta las actualizaciones en segundo plano mientras abre el launcher. Solo abre la ventana «Actualizando…» si encuentra una versión superior en el índice firmado. Espera a que finalicen las operaciones del launcher y a que Minecraft se cierre antes de mostrar la ventana e iniciar la descarga. La consulta y la descarga tienen plazos independientes de la espera, y el paquete se verifica antes de que Velopack reinicie ZL.
+A partir de 0.15.2, ZL consulta las actualizaciones en segundo plano mientras abre el launcher. Solo abre la ventana de progreso si encuentra una versión superior en el índice firmado. El texto de la ventana es «Descargando actualización…». Espera a que finalicen las operaciones del launcher y a que Minecraft se cierre antes de mostrar la ventana e iniciar la descarga. La consulta y la descarga tienen plazos independientes de la espera, y el paquete se verifica antes de que Velopack reinicie ZL.
 
 Los estados de preparación del juego muestran el porcentaje de la etapa actual. La descarga usa bytes cuando conoce su total y la verificación usa el número de archivos. Las etapas sin total conservan la barra animada.
 
@@ -15,6 +23,8 @@ Los estados de preparación del juego muestran el porcentaje de la etapa actual.
 `PublicarModpack.exe` usa la carpeta donde se ejecuta o la instancia que seleccione el editor. Guarda el ID del servidor en `.zlauncher-publisher.json` dentro de esa carpeta. Omite ese archivo, el propio ejecutable y las rutas de `.zlauncherignore`. `icon.png` se prepara para el índice firmado de iconos como recurso del servidor.
 
 La vista previa crea ZIP deterministas y comprueba el catálogo firmado. Los archivos iguales reutilizan sus URL en Releases. El EXE usa Git y GitHub CLI ya autenticado, y firma con la clave DPAPI existente sin exportarla. Solo la acción **Publicar** crea la Release y sube el commit. Antes de subirlo, comprueba que la rama remota siga en la revisión usada en la vista previa.
+
+**Quitar servidor** prepara la retirada en staging, muestra el nombre y el ID, y avisa si se quita la última tarjeta visible. Firma el catálogo y actualiza el índice firmado cuando el servidor tiene icono. **Publicar** pide confirmación para la retirada y usa el mismo control de revisión remota. Se conservan los archivos de Releases, la imagen del icono y las instancias locales.
 
 ## Iconos de servidores
 
@@ -28,7 +38,9 @@ El catálogo firmado habilita el modo local por servidor con `allowLocalProfiles
 
 Las Releases usan etiquetas `<id-del-servidor>-<id-de-publicación>`. Las URL firmadas deben pertenecer al mismo servidor, a la categoría y al SHA-256 declarados. El publicador selecciona la entrada mediante `-ServerId`. Las instancias siguen identificándose por servidor y versión.
 
-## Perfiles externos firmados para Minecraft 1.21.11 y 26.2
+## Perfiles externos firmados para Minecraft 1.21.1, 1.21.11 y 26.2
+
+Minecraft 1.21.1 también admite perfiles externos firmados de instalación y cargador. El catálogo puede seleccionar la versión compatible de Fabric, Forge o NeoForge mediante el perfil firmado correspondiente. Se mantiene el flujo integrado cuando la entrada de 1.21.1 carece de referencias externas.
 
 El catálogo contiene referencias por SHA-256 a la instalación y al cargador. Los perfiles se firman con el ancla del catálogo y se sirven como archivos de contenido fijo en `profiles/` del repositorio permitido. Se conservan los inventarios integrados para los perfiles anteriores. Una versión nueva del cargador puede distribuirse con su propio perfil si usa una receta soportada.
 

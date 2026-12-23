@@ -13,6 +13,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     private readonly IDirectConnectionService? service;
     private readonly CancellationToken lifetime;
     private readonly ActionCommand connect;
+    private readonly ActionCommand playWithoutJoining;
     private readonly ActionCommand cancel;
     private CancellationTokenSource? operation;
     private IRunningGame? game;
@@ -20,6 +21,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     private bool creatingInstance;
     private bool installing;
     private string? message;
+    private ServerAvailability? playAvailability;
 
     public ConnectionViewModel(MainWindowViewModel main, IDirectConnectionService? service, CancellationToken lifetime)
     {
@@ -27,6 +29,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         this.service = service;
         this.lifetime = lifetime;
         connect = new ActionCommand(() => IsGameRunning || CanStart(Request), PlayOrStop);
+        playWithoutJoining = new ActionCommand(() => ShowPlayWithoutJoining && CanStart(Request),
+            () => _ = PlayWithoutJoiningAsync());
         cancel = new ActionCommand(() => operation is { IsCancellationRequested: false }, Cancel);
         main.PropertyChanged += InputChanged;
         if (main.Catalog is { } catalog) catalog.PropertyChanged += InputChanged;
@@ -36,11 +40,15 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public ICommand ConnectCommand => connect;
+    public ICommand PlayWithoutJoiningCommand => playWithoutJoining;
     public ICommand CancelCommand => cancel;
     public bool IsBusy => operation is not null;
     public bool IsGameRunning => game is not null;
-    public string PlayLabel => IsBusy ? "En ejecución" : IsGameRunning ? "Detener" : "_Jugar";
+    public string PlayLabel => IsBusy ? "En ejecución" : IsGameRunning ? "Detener" :
+        ShouldOfferAternosStart ? "Encender servidor" : playAvailability is null ? "_Jugar" : "Reintentar";
     public bool CanManage => !IsBusy;
+    public bool ShowPlayWithoutJoining => !IsBusy && !IsGameRunning &&
+        main.Catalog?.Selected is not null;
     public int? ProgressPercent { get; private set; }
     public bool IsProgressIndeterminate => ProgressPercent is null;
     public Task Running { get; private set; } = Task.CompletedTask;
@@ -109,7 +117,14 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     {
         var request = Request;
         if (service is null || !CanStart(request)) return Task.CompletedTask;
-        return Running = RunAsync(service, request);
+        return Running = RunAsync(service, request, ShouldOfferAternosStart);
+    }
+
+    public Task PlayWithoutJoiningAsync()
+    {
+        var request = Request;
+        if (service is null || !ShowPlayWithoutJoining || !CanStart(request)) return Task.CompletedTask;
+        return Running = RunAsync(service, request, startRequested: false, joinServer: false);
     }
 
     private void PlayOrStop()
@@ -131,10 +146,18 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         Notify();
     }
 
-    private async Task RunAsync(IDirectConnectionService launcher, DirectConnection request)
+    private bool ShouldOfferAternosStart => playAvailability == ServerAvailability.Offline &&
+        main.AternosStartPrompt is not null && IsAternos(main.Catalog?.Selected);
+
+    private static bool IsAternos(CatalogServer? server) =>
+        server?.Host.EndsWith(".aternos.me", StringComparison.OrdinalIgnoreCase) == true;
+
+    private async Task RunAsync(IDirectConnectionService launcher, DirectConnection request, bool startRequested,
+        bool joinServer = true)
     {
         using var current = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         operation = current;
+        playAvailability = null;
         message = "Actualizando…";
         Notify();
         var progress = new InstallationViewModel.UiProgress(p =>
@@ -145,29 +168,23 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         try
         {
             var catalog = main.Catalog!;
-            refreshingCatalog = true;
-            await catalog.RefreshAsync(current.Token);
-            refreshingCatalog = false;
-            current.Token.ThrowIfCancellationRequested();
-            if (catalog.Current?.Origin is not (CatalogOrigin.Remote or CatalogOrigin.RemoteWithoutCache))
-            {
-                message = "No se pudo verificar el catálogo en línea. Vuelve a intentar.";
-                return;
-            }
-
-            var updated = Request;
-            if (updated.Server?.Id != request.Server?.Id)
-            {
-                message = "El servidor seleccionado ya no está disponible en el catálogo actualizado.";
-                return;
-            }
+            var updated = await RefreshForPlayAsync(catalog, request, current.Token);
+            if (updated is null) return;
+            startRequested = startRequested && SameEndpoint(request.Server, updated.Server);
             request = updated;
-            if (!CanPrepare(request))
+            if (joinServer && request.Server is { } selected &&
+                !await WaitForServerAsync(catalog, selected, startRequested, current.Token)) return;
+            if (startRequested)
             {
-                message = request.Requirement == ConnectionRequirement.LocalProfilesNotAllowed
-                    ? "Este servidor no admite perfiles locales."
-                    : "El servidor actualizado no se puede preparar con el perfil o la instalación actual.";
-                return;
+                SetStatus("Actualizando…");
+                updated = await RefreshForPlayAsync(catalog, request, current.Token);
+                if (updated is null) return;
+                if (!SameEndpoint(request.Server, updated.Server))
+                {
+                    message = "La dirección o versión del servidor cambió. Pulsa Jugar para consultar el destino nuevo.";
+                    return;
+                }
+                request = updated;
             }
             SetStatus("Verificando…");
             if (request.Server is { Pack: not null } server)
@@ -207,7 +224,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
                     throw new InvalidOperationException();
             }
             current.Token.ThrowIfCancellationRequested();
-            game = await launcher.StartAsync(request, progress, current.Token);
+            game = await launcher.StartAsync(request with { JoinServer = joinServer }, progress, current.Token);
             message = null;
         }
         catch (OperationCanceledException) when (current.IsCancellationRequested)
@@ -234,6 +251,69 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
             Notify();
         }
         if (game is { } launched) _ = ObserveExitAsync(launched);
+    }
+
+    private async Task<DirectConnection?> RefreshForPlayAsync(CatalogViewModel catalog, DirectConnection request,
+        CancellationToken token)
+    {
+        refreshingCatalog = true;
+        try { await catalog.RefreshAsync(token); }
+        finally { refreshingCatalog = false; }
+        token.ThrowIfCancellationRequested();
+        if (catalog.Current?.Origin is not (CatalogOrigin.Remote or CatalogOrigin.RemoteWithoutCache))
+        {
+            message = "No se pudo verificar el catálogo en línea. Vuelve a intentar.";
+            return null;
+        }
+        var updated = Request;
+        if (updated.Server?.Id != request.Server?.Id)
+        {
+            message = "El servidor seleccionado ya no está disponible en el catálogo actualizado.";
+            return null;
+        }
+        if (CanPrepare(updated)) return updated;
+        message = updated.Requirement == ConnectionRequirement.LocalProfilesNotAllowed
+            ? "Este servidor no admite perfiles locales."
+            : "El servidor actualizado no se puede preparar con el perfil o la instalación actual.";
+        return null;
+    }
+
+    private static bool SameEndpoint(CatalogServer? first, CatalogServer? second) => first is not null &&
+        second is not null && first.Host.Equals(second.Host, StringComparison.OrdinalIgnoreCase) &&
+        first.Port == second.Port && first.MinecraftVersion == second.MinecraftVersion;
+
+    private async Task<bool> WaitForServerAsync(CatalogViewModel catalog, CatalogServer server,
+        bool startRequested, CancellationToken token)
+    {
+        SetStatus("Consultando servidor…");
+        var status = await catalog.CheckPlayStatusAsync(server, token);
+        token.ThrowIfCancellationRequested();
+        if (status is null || status.Availability == ServerAvailability.Online) return true;
+
+        playAvailability = status.Availability;
+        if (status.Availability != ServerAvailability.Offline || !IsAternos(server) ||
+            main.AternosStartPrompt is not { } prompt || !startRequested)
+        {
+            message = status.Availability == ServerAvailability.Offline
+                ? "Servidor desconectado." : "Sin respuesta del servidor.";
+            return false;
+        }
+
+        SetStatus("Esperando a que el servidor esté en línea…");
+        var result = await prompt.WaitAsync(server, ct => ServerStartupMonitor.WaitAsync(
+            queryToken => catalog.CheckOnceAsync(server, queryToken), TimeSpan.FromSeconds(6),
+            TimeSpan.FromMinutes(10), ct), token);
+        token.ThrowIfCancellationRequested();
+        if (result == AternosStartResult.Ready)
+        {
+            playAvailability = null;
+            return true;
+        }
+        if (result == AternosStartResult.TimedOut)
+            playAvailability = ServerAvailability.NoResponse;
+        message = result == AternosStartResult.TimedOut
+            ? "Se agotó la espera del servidor." : "Encendido cancelado.";
+        return false;
     }
 
     private async Task ObserveExitAsync(IRunningGame launched)
@@ -271,7 +351,11 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         if (refreshingCatalog && sender == main.Catalog) return;
         if ((creatingInstance && sender == main.Instances) || (installing && sender == main.Installation)) return;
         if (IsBusy) Cancel();
-        else message = null;
+        else
+        {
+            message = null;
+            playAvailability = null;
+        }
         Notify();
     }
 
@@ -296,7 +380,9 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         Changed(nameof(IsGameRunning));
         Changed(nameof(PlayLabel));
         Changed(nameof(CanManage));
+        Changed(nameof(ShowPlayWithoutJoining));
         connect.Refresh();
+        playWithoutJoining.Refresh();
         cancel.Refresh();
     }
 }

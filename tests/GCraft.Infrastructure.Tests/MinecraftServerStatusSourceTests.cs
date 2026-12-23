@@ -12,14 +12,17 @@ public sealed class MinecraftServerStatusSourceTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("""{"version":{"name":"1.21.1","protocol":767},"players":{"online":2,"max":10}}""", 2, 10)]
-    [InlineData("""{"version":{"name":"1.21.1","protocol":767}}""", null, null)]
-    public async Task SendsOnlyAStatusRequestAndReadsTheReportedPlayers(string json, int? online, int? max)
+    [InlineData("1.21.1", 767, """{"version":{"name":"1.21.1","protocol":767},"players":{"online":2,"max":10}}""", 2, 10)]
+    [InlineData("1.21", 767, """{"version":{"name":"1.21","protocol":767}}""", null, null)]
+    [InlineData("1.21.11", 774, """{"version":{"name":"1.21.11","protocol":774}}""", null, null)]
+    [InlineData("26.2", 776, """{"version":{"name":"26.2","protocol":776}}""", null, null)]
+    public async Task SendsOnlyAStatusRequestAndReadsTheReportedPlayers(string minecraft, int protocol,
+        string json, int? online, int? max)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        var target = new CatalogServer("test", "Test", "127.0.0.1", port, "1.21.1");
+        var target = new CatalogServer("test", "Test", "127.0.0.1", port, minecraft);
         var result = new MinecraftServerStatusSource().QueryAsync(target, Token);
 
         using (var client = await listener.AcceptTcpClientAsync(Token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), Token))
@@ -30,6 +33,7 @@ public sealed class MinecraftServerStatusSourceTests
             var request = new byte[handshakeLength[0] + 2];
             await stream.ReadExactlyAsync(request, Token);
             Assert.Equal(0, request[0]);
+            Assert.Equal(new byte[] { (byte)((protocol & 127) | 128), (byte)(protocol >> 7) }, request[1..3]);
             Assert.Equal(new byte[] { (byte)(port >> 8), (byte)port, 1, 1, 0 }, request[^5..]);
             var packet = StatusPacket(json);
             Assert.True(packet.Length < 128);

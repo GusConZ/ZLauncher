@@ -7,7 +7,7 @@ public static class MinecraftCompatibility
 
     public static bool SupportsVersion(string version) => version is "1.21" or DefaultVersion;
 
-    public static bool SupportsExternalVersion(string version) => version is "1.21.11" or "26.2";
+    public static bool SupportsExternalVersion(string version) => version is DefaultVersion or "1.21.11" or "26.2";
 
     public static int RequiredJava(string minecraft) => minecraft == "26.2" ? 25 : JavaMajor;
 

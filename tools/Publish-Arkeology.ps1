@@ -253,14 +253,17 @@ if ($ReadRuntime) {
 }
 if (!$MinecraftVersion) { $MinecraftVersion = $server.minecraftVersion }
 if (!$Loader) { $Loader = $pack.loader }
+$useSignedRuntime = $MinecraftVersion -cin @('1.21.11', '26.2') -or
+    ($MinecraftVersion -ceq '1.21.1' -and ($InstallationProfileUrl -or $LoaderProfileUrl -or
+        ($null -ne $existingRuntime -and $server.minecraftVersion -ceq $MinecraftVersion)))
 if (!$LoaderVersion -and $Loader -cne 'vanilla') {
     $LoaderVersion = if ($Loader -ceq $pack.loader) { $pack.version }
-        elseif ($MinecraftVersion -cnotin @('1.21.11', '26.2')) { $defaults[$Loader] }
+        elseif (!$useSignedRuntime) { $defaults[$Loader] }
 }
 $resolvedLoaderVersion = if ($Loader -ceq 'vanilla' -and !$LoaderVersion) { $null } else { $LoaderVersion }
 $profileFiles = @{}
 $runtime = $null
-if ($MinecraftVersion -cin @('1.21.11','26.2')) {
+if ($useSignedRuntime) {
     if (!$InstallationProfileUrl -and $null -ne $existingRuntime -and $server.minecraftVersion -ceq $MinecraftVersion) {
         $InstallationProfileUrl = $existingRuntime['installation']
     }
@@ -290,7 +293,7 @@ if ($MinecraftVersion -cin @('1.21.11','26.2')) {
 } elseif ($InstallationProfileUrl -or $LoaderProfileUrl -or !$defaults.ContainsKey($Loader) -or
     $resolvedLoaderVersion -cne $defaults[$Loader] -or
     ($MinecraftVersion -cne '1.21.1' -and !($MinecraftVersion -ceq '1.21' -and $Loader -ceq 'vanilla'))) {
-    throw 'Combinación no admitida. Para 1.21.11 y 26.2, indica los perfiles firmados.'
+    throw 'Combinación no admitida. Para otros cargadores compatibles de 1.21.1 o para 1.21.11 y 26.2, indica los perfiles firmados.'
 }
 $runtimeChanged = $server.minecraftVersion -cne $MinecraftVersion -or $pack.loader -cne $Loader -or
     $pack.version -cne $resolvedLoaderVersion -or

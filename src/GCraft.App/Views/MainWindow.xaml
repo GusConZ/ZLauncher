@@ -169,7 +169,7 @@
             <Rectangle Fill="{DynamicResource LandscapeShade}" IsHitTestVisible="False" />
             <Grid Margin="18">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="194" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="250" />
                 </Grid.ColumnDefinitions>
@@ -179,12 +179,16 @@
                 </Grid.RowDefinitions>
 
 
-                <Border Grid.Row="1" VerticalAlignment="Bottom" Style="{StaticResource Section}" Padding="10"
+                <Border Grid.Row="1" VerticalAlignment="Bottom" Style="{StaticResource Section}" Padding="9,6"
                         Margin="0,0,0,9">
-                    <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding PlayerName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                   Margin="2,0,0,7" />
-                        <Button Command="{Binding ChangeProfileCommand}" Padding="10,5"
+                                   Margin="2,0,8,0" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Command="{Binding ChangeProfileCommand}" Padding="4" MinHeight="28"
                                 ToolTip="Salir" AutomationProperties.Name="Salir"
                                 AutomationProperties.HelpText="Vuelve al formulario de usuario">
                             <Rectangle Width="20" Height="20" Fill="White">
@@ -193,7 +197,7 @@
                                 </Rectangle.OpacityMask>
                             </Rectangle>
                         </Button>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
                 <Grid Grid.Column="2" Grid.RowSpan="2" VerticalAlignment="Bottom"
@@ -296,7 +300,7 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <ContentControl Margin="0,2,0,0" Focusable="False">
+                                        <ContentControl Focusable="False">
                                             <ContentControl.Content>
                                                 <MultiBinding Converter="{StaticResource ServerStatus}" Mode="OneWay">
                                                     <Binding Path="Id" />
@@ -306,19 +310,44 @@
                                             </ContentControl.Content>
                                             <ContentControl.ContentTemplate>
                                                 <DataTemplate>
-                                                    <TextBlock Text="{Binding Label}" FontSize="13"
-                                                               AutomationProperties.LiveSetting="Polite">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="{DynamicResource MutedText}" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsOnline}" Value="True">
-                                                                        <Setter Property="Foreground" Value="{StaticResource ServerOnlineText}" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
+                                                    <Grid Margin="0,2,0,0" MinHeight="18">
+                                                        <TextBlock x:Name="StatusLabel" Text="{Binding Label}" FontSize="13"
+                                                                   Foreground="{DynamicResource MutedText}"
+                                                                   AutomationProperties.LiveSetting="Polite" />
+                                                        <StackPanel x:Name="StatusDots" Orientation="Horizontal" VerticalAlignment="Center"
+                                                                    Visibility="Collapsed" AutomationProperties.Name="Consultando el estado">
+                                                            <Ellipse x:Name="FirstDot" Width="4" Height="4" Margin="0,0,4,0"
+                                                                     Fill="{DynamicResource MutedText}" Opacity="0.3" />
+                                                            <Ellipse x:Name="SecondDot" Width="4" Height="4" Margin="0,0,4,0"
+                                                                     Fill="{DynamicResource MutedText}" Opacity="0.3" />
+                                                            <Ellipse x:Name="ThirdDot" Width="4" Height="4"
+                                                                     Fill="{DynamicResource MutedText}" Opacity="0.3" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                                                            <Setter TargetName="StatusLabel" Property="Foreground" Value="{StaticResource ServerOnlineText}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsChecking}" Value="True">
+                                                            <Setter TargetName="StatusLabel" Property="Visibility" Value="Collapsed" />
+                                                            <Setter TargetName="StatusDots" Property="Visibility" Value="Visible" />
+                                                            <DataTrigger.EnterActions>
+                                                                <BeginStoryboard Name="AnimateStatusDots">
+                                                                    <Storyboard Duration="0:0:0.9" RepeatBehavior="Forever">
+                                                                        <DoubleAnimation Storyboard.TargetName="FirstDot" Storyboard.TargetProperty="Opacity"
+                                                                                         From="0.3" To="1" Duration="0:0:0.3" AutoReverse="True" />
+                                                                        <DoubleAnimation Storyboard.TargetName="SecondDot" Storyboard.TargetProperty="Opacity"
+                                                                                         From="0.3" To="1" BeginTime="0:0:0.15" Duration="0:0:0.3" AutoReverse="True" />
+                                                                        <DoubleAnimation Storyboard.TargetName="ThirdDot" Storyboard.TargetProperty="Opacity"
+                                                                                         From="0.3" To="1" BeginTime="0:0:0.3" Duration="0:0:0.3" AutoReverse="True" />
+                                                                    </Storyboard>
+                                                                </BeginStoryboard>
+                                                            </DataTrigger.EnterActions>
+                                                            <DataTrigger.ExitActions>
+                                                                <RemoveStoryboard BeginStoryboardName="AnimateStatusDots" />
+                                                            </DataTrigger.ExitActions>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
                                                 </DataTemplate>
                                             </ContentControl.ContentTemplate>
                                         </ContentControl>
@@ -358,8 +387,20 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <TextBlock Text="{Binding Connection.Notice}" Foreground="{DynamicResource StatusText}"
-                                   FontSize="12" TextWrapping="Wrap" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />
+                        <Grid Margin="0,5,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Connection.Notice}" Foreground="{DynamicResource StatusText}"
+                                       FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                       Visibility="{Binding Connection.ShowPlayWithoutJoining, Converter={StaticResource VisibleWhen}}">
+                                <Hyperlink Command="{Binding Connection.PlayWithoutJoiningCommand}"
+                                           Foreground="{DynamicResource Text}">Omitir y jugar</Hyperlink>
+                            </TextBlock>
+                        </Grid>
                     </StackPanel>
                 </Grid>
             </Grid>

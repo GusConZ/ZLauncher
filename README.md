@@ -102,16 +102,19 @@ El catálogo indica `minecraftVersion`, `pack.loader` y `pack.version` (la versi
 | 1.21 | Vanilla |
 | 1.21.1 | Vanilla, Fabric 0.20.1, Forge 52.1.20 y NeoForge 21.1.209 |
 
-### Perfiles firmados para Minecraft 1.21.11 y 26.2
+### Perfiles firmados para Minecraft 1.21.1, 1.21.11 y 26.2
 
 Estos perfiles se preparan fuera del ejecutable. El catálogo apunta a un perfil firmado de instalación y, para un modpack modificado, a otro del cargador. El nombre de cada archivo de perfil es su SHA-256. ZL valida la firma del editor, la huella y la coincidencia de Minecraft, Java y cargador antes de descargar los componentes.
 
 | Minecraft | Java | Perfiles iniciales |
 | --- | --- | --- |
+| 1.21.1 | 21 | Vanilla, Fabric 0.20.1, Forge 52.1.20 y NeoForge 21.1.209 |
 | 1.21.11 | 21 | Vanilla, Fabric 0.20.1, Forge 61.2.1 y NeoForge 21.11.48 |
 | 26.2 | 25 | Vanilla, Fabric 0.20.1, Forge 65.1.0 y NeoForge 26.2.0.95 |
 
-Los pares `.json` y `.json.sig` preparados están en `artifacts/remote-runtime-profiles/profiles/`. El archivo local `profiles-index.json` contiene sus URL y las versiones de cargador. Para generar un par nuevo a partir de un inventario verificado, usa `tools/Sign-RuntimeProfile.ps1 -Profile ruta.json` con la cuenta de Windows que posee la clave del catálogo.
+Los pares `.json` y `.json.sig` de 1.21.11 y 26.2 están en `artifacts/remote-runtime-profiles/profiles/`. El archivo local `profiles-index.json` contiene sus URL y las versiones de cargador. Para generar un par nuevo a partir de un inventario verificado, usa `tools/Sign-RuntimeProfile.ps1 -Profile ruta.json` con la cuenta de Windows que posee la clave del catálogo.
+
+Los perfiles iniciales de **1.21.1** están preparados localmente en `artifacts/runtime-1.21.1/profiles/`, con su propio `profiles-index.json`. Para seleccionar uno, indica su URL de instalación y, para Fabric, Forge o NeoForge, la URL del cargador y su versión. Una entrada de 1.21.1 que ya usa perfiles firmados conserva esa selección al publicar cambios de contenido sin otros parámetros. Las entradas antiguas conservan los perfiles integrados.
 
 Para probar un cambio de perfil, pasa al script las URL del índice y la carpeta local con los pares firmados. Este ejemplo prepara una vista previa del catálogo de Arkeology para 26.2 con NeoForge. La instancia de origen y el servidor deben usar la misma combinación antes de publicar.
 

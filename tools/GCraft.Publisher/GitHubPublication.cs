@@ -63,7 +63,8 @@ internal sealed class GitHubPublication(string workspace, string instance)
         var stagedPaths = staged.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (stagedPaths.Length == 0 || stagedPaths.Except(plan.Paths, StringComparer.Ordinal).Any())
             throw new InvalidDataException("El commit contiene archivos distintos a los de la vista previa.");
-        await GitAsync(["diff", "--cached", "--check"], "Validar el diff del catálogo");
+        await GitAsync(["-c", "core.whitespace=cr-at-eol", "diff", "--cached", "--check"],
+            "Validar el diff del catálogo");
         await GitAsync(["-c", "core.hooksPath=NUL", "-c", "commit.gpgsign=false", "commit", "-m",
             $"Actualizar modpack {plan.Server} ({plan.Tag})"], "Crear el commit del catálogo");
 

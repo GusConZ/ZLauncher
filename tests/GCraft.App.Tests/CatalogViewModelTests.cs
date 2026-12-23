@@ -108,11 +108,13 @@ public sealed class CatalogViewModelTests
         Assert.False(model.IsBusy);
         Assert.Equal(2, source.Requests.Count);
         var oldCard = model.ServerStatuses[North.Id];
+        Assert.True(oldCard.IsChecking);
         Assert.Equal("Consultando…", oldCard.Label);
         source.Response.SetResult(new(ServerAvailability.Online, 2, 10));
         await model.StatusChecks.WaitAsync(Token);
         Assert.Equal("En línea · 2/10", oldCard.Label);
         Assert.True(oldCard.IsOnline);
+        Assert.False(oldCard.IsChecking);
 
         var changed = North with { Port = 25566 };
         catalog.Result = new(new ServerCatalog([changed]), CatalogOrigin.Remote);
@@ -126,6 +128,42 @@ public sealed class CatalogViewModelTests
         await model.StatusChecks.WaitAsync(Token);
         Assert.Equal("Desconectado", card.Label);
         Assert.False(card.IsOnline);
+
+        source.Response = new();
+        await model.RefreshAsync();
+        Assert.True(card.IsChecking);
+        source.Response.SetResult(new(ServerAvailability.NoResponse));
+        await model.StatusChecks.WaitAsync(Token);
+        Assert.Equal("Sin respuesta", card.Label);
+        Assert.False(card.IsChecking);
+        Assert.Equal(6, source.Requests.Count);
+    }
+
+    [Fact]
+    public async Task RefreshRecoversFromTransientFailuresOnTheThirdAttempt()
+    {
+        var catalog = new Source { Result = new(new ServerCatalog([North]), CatalogOrigin.Remote) };
+        var source = new RetryStatusSource();
+        var model = new CatalogViewModel(catalog, Token, statusSource: source);
+
+        await model.RefreshAsync();
+        await model.StatusChecks.WaitAsync(Token);
+
+        Assert.Equal(3, source.Requests);
+        Assert.Equal("En línea · 2/20", model.ServerStatuses[North.Id].Label);
+        Assert.False(model.ServerStatuses[North.Id].IsChecking);
+    }
+
+    private sealed class RetryStatusSource : IServerStatusSource
+    {
+        public int Requests { get; private set; }
+
+        public Task<ServerStatus> QueryAsync(CatalogServer server, CancellationToken token) => ++Requests switch
+        {
+            1 => Task.FromException<ServerStatus>(new IOException("Fallo transitorio")),
+            2 => Task.FromResult(new ServerStatus(ServerAvailability.NoResponse)),
+            _ => Task.FromResult(new ServerStatus(ServerAvailability.Online, 2, 20))
+        };
     }
 
     private sealed class PendingStatusSource : IServerStatusSource

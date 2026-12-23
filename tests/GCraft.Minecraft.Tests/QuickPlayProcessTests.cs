@@ -55,6 +55,20 @@ public sealed class QuickPlayProcessTests
     }
 
     [Fact]
+    public void BuildsFabricMenuLaunchWithoutQuickPlay()
+    {
+        var runtime = new LoaderRuntime("fabric", "game", "fabric", []);
+        using var document = runtime.Merge(System.Text.Encoding.UTF8.GetBytes(Descriptor));
+        using var version = new JsonVersion(document, new JsonVersionParserOptions { SkipError = false });
+        var server = new CatalogServer("sur", "Sur", "sur.test", 25565, "1.21.1");
+        using var process = QuickPlayProcess.BuildProcess(Paths, Java, version, server, Sample(), joinServer: false);
+
+        Assert.Contains("net.fabricmc.loader.impl.launch.knot.KnotClient", process.StartInfo.Arguments);
+        Assert.DoesNotContain("--quickPlayMultiplayer", process.StartInfo.Arguments);
+        Assert.DoesNotContain(server.Host, process.StartInfo.Arguments);
+    }
+
+    [Fact]
     public void FabricUsesKnotClientAndPreservesTheSingleJvmProperty()
     {
         var runtime = new LoaderRuntime("fabric", "game", "fabric", []);

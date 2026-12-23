@@ -1,10 +1,69 @@
 # Estado
 
-## Fase 15 · ZL 0.15.3
+## ZL 0.15.4
+
+- ZL incorpora el inicio asistido de Aternos, la opción **Omitir y jugar**, el estado de servidores con reintentos y los ajustes de interfaz. Minecraft 1.21.1 admite perfiles firmados de Fabric, Forge y NeoForge. El código del publicador permite preparar la retirada de un servidor con vista previa y confirmación.
+- Release compiló localmente con 0 errores y 0 advertencias. Pasaron las 334 pruebas. Los perfiles, modpacks y la entrada de Arkeology se administran por separado en `GCraft.Catalog`.
+
+## Perfil firmado de NeoForge 21.1.268 para Minecraft 1.21.1
+
+- El instalador oficial de NeoForge 21.1.268 coincidió con el SHA-256 publicado. La instalación offline con Java 21 generó los archivos de cliente esperados. El perfil fija sus tamaños y huellas junto con el inventario de bibliotecas.
+- El perfil y la instalación base se pueden localizar a través de `artifacts/runtime-1.21.1/neoforge-21.1.268/profile-index.json`. La vista previa del publicador por línea de comandos aceptó el perfil firmado en un catálogo ficticio. Arkeology y el catálogo público conservan su configuración.
+- La comprobación aislada compiló con 0 errores y 0 advertencias. El código de ZL verificó la base Java 21 y la firma, repitió la instalación desde los archivos locales y preparó los argumentos de arranque para NeoForge 21.1.268. Minecraft no se ejecutó.
+
+## Perfiles firmados para Minecraft 1.21.1
+
+- ZL y los publicadores admiten referencias a perfiles firmados de Minecraft 1.21.1 con Java 21. Se prepararon localmente los pares firmados para la instalación base y Fabric 0.20.1, Forge 52.1.20 y NeoForge 21.1.209. El índice está en `artifacts/runtime-1.21.1/profiles-index.json`.
+- Release compiló con 0 errores y 0 advertencias. Pasaron 334 pruebas. El script de publicación conservó la selección de cada cargador en vistas previas sucesivas de un catálogo ficticio. Arkeology conserva su entrada actual y los nuevos perfiles quedan sin publicar.
+- Una comprobación aislada verificó la instalación base y los inventarios de los tres cargadores con archivos locales. ZL construyó los argumentos de arranque para cada combinación. La prueba llegó hasta la preparación del proceso de Minecraft.
+
+## Retirada de servidores desde PublicarModpack
+
+- **Quitar servidor** prepara una vista previa firmada con el nombre, el ID y un aviso cuando se retira la última tarjeta visible. La retirada se envía solo después de pulsar **Publicar** y confirmarla.
+- Release compiló con 0 errores y 0 advertencias. Pasaron las 331 pruebas, incluidas la conservación de otras entradas, la retirada del último servidor y la verificación de firmas en el catálogo e índice de iconos preparados. Las pruebas usaron un catálogo temporal y no modificaron Arkeology ni GitHub.
+
+## Corrección de publicación de Arkeology en Windows
+
+- **PublicarModpack** acepta los finales de línea CRLF al validar con Git el diff del catálogo. La opción se aplica solo a esa llamada y conserva los bytes del catálogo firmado.
+- Se reprodujo el fallo en un repositorio temporal. La validación corregida aceptó CRLF y siguió rechazando espacios finales reales. Release compiló con 0 errores y 0 advertencias y pasaron las 328 pruebas. La publicación real en GitHub queda pendiente.
+
+## Visibilidad de Omitir y jugar y tarjeta de usuario
+
+- **Omitir y jugar** sigue visible con un servidor seleccionado mientras Minecraft está cerrado y ZL no está preparando el inicio. También queda disponible al cancelar la espera de Aternos.
+- La tarjeta de usuario muestra el nombre y el icono de **Salir** en una fila, con más espacio horizontal y menos altura.
+- Release compiló con 0 errores y 0 advertencias. Pasaron las 328 pruebas. El flujo simulado comprobó que se puede abrir el menú de Minecraft después de cancelar la espera de Aternos.
+
+## Omitir y jugar y ajustes de la ventana de Aternos
+
+- **Omitir y jugar** aparece a la derecha del aviso **Servidor desconectado**. Prepara el modpack seleccionado, guarda el servidor en Multijugador y abre el menú principal de Minecraft.
+- La ventana de Aternos usa una cabecera oscura y controles acordes con ZL. **Abrir en el navegador** y **Cancelar** conservan sus textos. WebView2 solicita el tema oscuro al sitio. La espera conserva el lanzamiento automático tras dos respuestas consecutivas en línea.
+- Release compiló con 0 errores y 0 advertencias. Pasaron las 328 pruebas, incluida la preparación del modpack y el arranque de Fabric sin argumentos de conexión directa. La apariencia del sitio integrado y el inicio real siguen pendientes de comprobación manual.
+
+## Inicio asistido de servidores Aternos
+
+- **Jugar** vuelve a consultar el servidor antes de preparar Minecraft. **Sin respuesta** ofrece **Reintentar** y **Desconectado** ofrece **Encender servidor** para Aternos.
+- **Encender servidor** abre el panel oficial para iniciar el servidor manualmente. ZL recuerda la opción de usar el navegador predeterminado. Mientras espera, consulta cada 6 segundos durante un máximo de 10 minutos. Tras dos respuestas consecutivas en línea, vuelve a validar el catálogo e inicia el flujo de juego. Cerrar la ventana cancela la espera.
+- Release compiló con 0 errores y 0 advertencias. Pasaron las 326 pruebas. Se verificaron con servicios simulados el reintento, la confirmación de encendido, la cancelación y el vencimiento. La validación manual con una cuenta de Aternos queda pendiente. El ejecutable está disponible localmente.
+
+## Reintentos del estado de servidores
+
+- Al abrir el panel y al pulsar **Actualizar**, ZL hace hasta tres intentos por servidor en segundo plano. Los tres puntos animados se mantienen entre intentos y se sustituyen por el estado final. **Sin respuesta** aparece cuando se agotan los tres intentos sin un resultado concluyente.
+- Release compiló con 0 errores y 0 advertencias. Pasaron 320 pruebas, incluida la recuperación al tercer intento tras fallos transitorios. El cambio está disponible en el ejecutable local.
+
+## Corrección local de la consulta de estado
+
+- Las consultas de estado usan el protocolo de la versión indicada en el catálogo. Con el ejecutable recompilado, Arkeology respondió con 0 de 20 jugadores en 1,14 segundos. La tarjeta oculta la línea de estado cuando la consulta vence o no se obtiene una respuesta válida.
+- La ventana del actualizador muestra «Descargando actualización…» y añade el porcentaje cuando está disponible.
+- Release compiló con 0 errores y 0 advertencias. Pasaron 319 pruebas. La corrección está disponible en el ejecutable local.
+
+## Fase 15 · ZL 0.15.3 publicada
 
 - La etiqueta `v0.15.3` está sobre el mismo fondo de la ventana. La tarjeta del usuario deja espacio a la izquierda sobre la etiqueta y la imagen llega al borde inferior.
 - Las tarjetas muestran el estado y, cuando Minecraft Java informa ambas cifras, los jugadores y plazas. La consulta se realiza en segundo plano al cargar y al pulsar **Actualizar**, sin agregar una consulta al flujo de **Jugar**. El catálogo conserva los datos de versión y cargador.
 - Las pruebas de los ajustes cubren el protocolo de estado, los contadores opcionales y la consulta en segundo plano. Arkeology no respondió a la consulta desde esta PC. El estado «En línea» y el contador se verificaron con un servidor local simulado.
+- Release compiló con 0 errores y 0 advertencias. Pasaron 317 pruebas. El commit `298301f` y la etiqueta `v0.15.3` se subieron a GitHub. [Las comprobaciones de CI](https://github.com/GusConZ/ZLauncher/actions/runs/50921072403) terminaron correctamente.
+- La [Release 0.15.3](https://github.com/GusConZ/ZLauncher/releases/tag/v0.15.3) se publicó como **Latest** con los cinco adjuntos verificados. SHA-256 del instalador: `6fe599ad57401925c9d59f8d9d1a22cbf0fdb80d2bf7da0568cb63668cbae6db`. Se descargaron sin credenciales el índice, la firma y el paquete de actualización. Se verificaron la firma, el SHA-256 del paquete y la disponibilidad del instalador.
+- Al publicar, esta PC tenía instalada la 0.15.2. El usuario confirmó la actualización automática a la 0.15.3.
 
 ## Fase 15 · ZL 0.15.2 publicada
 

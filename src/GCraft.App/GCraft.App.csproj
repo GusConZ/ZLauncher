@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>ZLauncher</AssemblyName>
-    <Version>0.15.3</Version>
+    <Version>0.15.4</Version>
     <ApplicationIcon>Assets/ZLauncher.ico</ApplicationIcon>
     <RootNamespace>GCraft.App</RootNamespace>
     <StartupObject>GCraft.App.Program</StartupObject>
@@ -11,6 +11,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <InternalsVisibleTo Include="GCraft.App.Tests" />
     <AssemblyMetadata Include="ZL.UpdatePublicKey" Value="$(LauncherUpdatePublicKey)"
                       Condition="'$(LauncherUpdatePublicKey)' != ''" />
     <AssemblyMetadata Include="ZL.UpdateRepository" Value="$(LauncherUpdateRepository)"

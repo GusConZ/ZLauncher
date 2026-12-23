@@ -6,7 +6,7 @@
         AllowsTransparency="True" Background="Transparent" FontFamily="Segoe UI">
     <Border Background="#232529" BorderBrush="#505258" BorderThickness="1" CornerRadius="12" Padding="18">
         <StackPanel>
-            <TextBlock x:Name="UpdateLabel" Text="Actualizando…" Foreground="#F4F4F5"
+            <TextBlock x:Name="UpdateLabel" Foreground="#F4F4F5"
                        FontSize="16" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
             <ProgressBar x:Name="UpdateProgress" Height="5" Maximum="100" IsIndeterminate="True" Margin="0,12,0,0"
                          Foreground="#C7C9CE" Background="#41434A" AutomationProperties.Name="Actualización de ZL" />

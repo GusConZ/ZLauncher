@@ -13,6 +13,7 @@ public sealed class ServerStatusCard
     internal ServerStatusCard(CatalogServer server) => this.server = server;
 
     public event PropertyChangedEventHandler? PropertyChanged;
+    public bool IsChecking => checking;
     public bool IsOnline => status?.Availability == ServerAvailability.Online;
     public string Label => status switch
     {
@@ -25,6 +26,7 @@ public sealed class ServerStatusCard
     };
 
     internal bool Matches(CatalogServer other) => server.Port == other.Port &&
+        server.MinecraftVersion == other.MinecraftVersion &&
         server.Host.Equals(other.Host, StringComparison.OrdinalIgnoreCase);
 
     internal void Begin()

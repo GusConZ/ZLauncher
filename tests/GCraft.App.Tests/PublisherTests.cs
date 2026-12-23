@@ -81,6 +81,72 @@ public sealed class PublisherTests : IDisposable
         Assert.Equal(result.Servers[0].Pack!.Mods.Select(mod => mod.Url), updated.Servers[0].Pack!.Mods.Select(mod => mod.Url));
     }
 
+    [Theory]
+    [InlineData("empty", 1)]
+    [InlineData("plain", 1)]
+    [InlineData("pack", 2)]
+    public void PreparesSignedRemovalWithoutChangingTheOriginalCatalog(string remaining, int expectedSchema)
+    {
+        var catalog = Directory.CreateDirectory(Path.Combine(workspace, "catalog")).FullName;
+        var keyFile = Path.Combine(workspace, "publisher.dpapi");
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var keyBytes = key.ExportPkcs8PrivateKey();
+        try { File.WriteAllBytes(keyFile, ProtectedData.Protect(keyBytes, null, DataProtectionScope.CurrentUser)); }
+        finally { CryptographicOperations.ZeroMemory(keyBytes); }
+
+        const string target = """
+            {"id":"temporal","name":"Temporal","host":"temporal.test","port":25565,"minecraftVersion":"1.21.1",
+             "pack":{"loader":"vanilla","version":null,"mods":[]}}
+            """;
+        const string other = """
+            {"id":"otro","name":"Otro","host":"otro.test","port":25565,"minecraftVersion":"1.21.1"}
+            """;
+        var servers = new System.Text.Json.Nodes.JsonArray(System.Text.Json.Nodes.JsonNode.Parse(target));
+        if (remaining != "empty")
+        {
+            var otherServer = System.Text.Json.Nodes.JsonNode.Parse(other)!.AsObject();
+            if (remaining == "pack") otherServer["pack"] = servers[0]!["pack"]!.DeepClone();
+            servers.Add(otherServer);
+        }
+        var signed = JsonSerializer.SerializeToUtf8Bytes(new { schema = 2, servers });
+        var signature = key.SignData(signed, HashAlgorithmName.SHA256);
+        File.WriteAllBytes(Path.Combine(catalog, "catalog.json"), signed);
+        File.WriteAllBytes(Path.Combine(catalog, "catalog.json.sig"), signature);
+
+        var iconDirectory = Directory.CreateDirectory(Path.Combine(catalog, "servers", "temporal")).FullName;
+        var icon = Path.Combine(iconDirectory, "icon.png");
+        WritePng(icon);
+        var png = File.ReadAllBytes(icon);
+        var icons = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schema = 1,
+            icons = new
+            {
+                temporal = new { url = "https://raw.githubusercontent.com/GusConZ/GCraft.Catalog/main/servers/temporal/icon.png", size = png.Length, sha256 = PublisherCatalog.Hash(png) }
+            }
+        });
+        File.WriteAllBytes(Path.Combine(catalog, "server-icons.json"), icons);
+        File.WriteAllBytes(Path.Combine(catalog, "server-icons.json.sig"), key.SignData(icons, HashAlgorithmName.SHA256));
+
+        var publisher = new PublisherCatalog(Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()));
+        var plan = publisher.PrepareRemoval(publisher.Read(catalog, "test"), "temporal", keyFile,
+            Path.Combine(workspace, "preview"), Token);
+
+        Assert.Equal("Temporal", plan.RemovedServerName);
+        Assert.Equal("temporal", plan.Server);
+        Assert.Empty(plan.Assets);
+        Assert.Equal(new[] { "catalog.json", "catalog.json.sig", "server-icons.json", "server-icons.json.sig" }, plan.Paths);
+        Assert.Equal(remaining == "empty", plan.Review.Any(line => line.Contains("última tarjeta", StringComparison.Ordinal)));
+        var prepared = publisher.Read(plan.Staging, "test");
+        Assert.Equal(expectedSchema, prepared.Document["schema"]!.GetValue<int>());
+        Assert.Equal(remaining == "empty" ? Array.Empty<string>() : ["otro"], prepared.Servers.Select(server => server.Id));
+        Assert.Empty(prepared.Icons);
+        Assert.Equal(signed, File.ReadAllBytes(Path.Combine(catalog, "catalog.json")));
+        Assert.Equal(signature, File.ReadAllBytes(Path.Combine(catalog, "catalog.json.sig")));
+        Assert.Equal(icons, File.ReadAllBytes(Path.Combine(catalog, "server-icons.json")));
+        Assert.Equal(png, File.ReadAllBytes(icon));
+    }
+
     [Fact]
     public void SettingsArePerInstanceAndUnsupportedPersonalFilesRequireExclusion()
     {

@@ -12,6 +12,8 @@ namespace GCraft.App.ViewModels;
 
 public sealed class CatalogViewModel : INotifyPropertyChanged
 {
+    private const int StatusAttempts = 3;
+    private static readonly TimeSpan StatusRetryDelay = TimeSpan.FromMilliseconds(350);
     private readonly IServerCatalogSource? source;
     private readonly IServerStatusSource? statusSource;
     private readonly CancellationToken lifetime;
@@ -82,6 +84,13 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
     };
 
     public Task RefreshAsync() => RefreshAsync(CancellationToken.None, refreshPresentation: true);
+
+    internal async Task<ServerStatus?> CheckPlayStatusAsync(CatalogServer server, CancellationToken token) =>
+        statusSource is { } source ? await QueryStatusAsync(source, server, token) : null;
+
+    internal Task<ServerStatus> CheckOnceAsync(CatalogServer server, CancellationToken token) =>
+        statusSource is { } source ? QueryOnceAsync(source, server, token) :
+            Task.FromResult(new ServerStatus(ServerAvailability.NoResponse));
 
     internal Task RefreshAsync(CancellationToken token, bool refreshPresentation = false)
     {
@@ -189,19 +198,38 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
             try
             {
                 await slots.WaitAsync(cycle.Token);
-                try { result = await service.QueryAsync(server, cycle.Token); }
+                try { result = await QueryStatusAsync(service, server, cycle.Token); }
                 finally { slots.Release(); }
             }
             catch (OperationCanceledException) when (cycle.IsCancellationRequested) { }
-            catch (Exception error) when (error is IOException or InvalidDataException or SocketException or
-                TimeoutException or OperationCanceledException)
-            {
-                result = new(ServerAvailability.NoResponse);
-            }
             finally
             {
                 if (statusQuery == cycle) card.Complete(cycle.IsCancellationRequested ? null : result);
             }
+        }
+    }
+
+    private static async Task<ServerStatus> QueryStatusAsync(IServerStatusSource source, CatalogServer server,
+        CancellationToken token)
+    {
+        for (var attempt = 1; attempt <= StatusAttempts; attempt++)
+        {
+            var result = await QueryOnceAsync(source, server, token);
+            if (result.Availability != ServerAvailability.NoResponse || attempt == StatusAttempts) return result;
+            await Task.Delay(StatusRetryDelay, token);
+        }
+        return new(ServerAvailability.NoResponse);
+    }
+
+    private static async Task<ServerStatus> QueryOnceAsync(IServerStatusSource source, CatalogServer server,
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        try { return await source.QueryAsync(server, token); }
+        catch (Exception error) when (!token.IsCancellationRequested &&
+            error is IOException or InvalidDataException or SocketException or TimeoutException or OperationCanceledException)
+        {
+            return new(ServerAvailability.NoResponse);
         }
     }
 

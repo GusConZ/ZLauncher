@@ -43,6 +43,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public InstallationViewModel? Installation { get; init; }
     public InstanceViewModel? Instances { get; init; }
     public CatalogViewModel? Catalog { get; init; }
+    public IAternosStartPrompt? AternosStartPrompt { get; init; }
     public IMicrosoftSignIn? Microsoft { get; init; }
     public CatalogLocalProfiles? LocalProfiles { get; init; }
     public bool UsesLocalProfile => LocalProfiles is not null && !IsOfficial;

@@ -15,9 +15,7 @@ public partial class MainWindow : Window
             "ZLauncherPublisher");
         model = new PublisherViewModel(AppContext.BaseDirectory, workspace);
         DataContext = model;
-        model.ConfirmPublication = () => MessageBox.Show(this,
-            "Los archivos de la vista previa serán públicos en GitHub. Confirma que puedes distribuirlos.",
-            "Publicar en GCraft.Catalog", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+        model.ConfirmPublication = ConfirmPublication;
         Loaded += async (_, _) => await model.InitializeAsync();
         Closing += (_, e) =>
         {
@@ -26,6 +24,20 @@ public partial class MainWindow : Window
             e.Cancel = true;
         };
         Closed += (_, _) => model.CleanUp();
+    }
+
+    private bool ConfirmPublication(Publication plan)
+    {
+        if (plan.RemovedServerName is { } name)
+        {
+            return MessageBox.Show(this, $"¿Quitar {name} ({plan.Server}) del catálogo público de ZL?",
+                "Publicar la retirada del servidor", MessageBoxButton.OKCancel, MessageBoxImage.Warning,
+                MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        }
+
+        return MessageBox.Show(this,
+            "Los archivos de la vista previa serán públicos en GitHub. Confirma que puedes distribuirlos.",
+            "Publicar en GCraft.Catalog", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
     }
 
     private async void ChooseInstance(object sender, RoutedEventArgs args)

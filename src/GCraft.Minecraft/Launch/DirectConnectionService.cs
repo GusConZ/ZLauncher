@@ -65,7 +65,7 @@ public sealed class DirectConnectionService(
                 if (session is null || session.Username != profile.Name.Value || !session.CheckIsValid())
                     throw new InvalidOperationException("Falta una sesión autorizada.");
 
-                var process = QuickPlayProcess.Build(location, server, session, runtime);
+                var process = QuickPlayProcess.Build(location, server, session, runtime, request.JoinServer);
                 try
                 {
                     token.ThrowIfCancellationRequested();

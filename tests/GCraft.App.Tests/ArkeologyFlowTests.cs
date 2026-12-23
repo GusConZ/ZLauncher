@@ -17,6 +17,7 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
     private readonly string root = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"));
     private readonly MainWindowViewModel main;
     private readonly PlayerAccounts accounts;
+    private readonly CatalogLocalProfiles local = new();
     private readonly List<DirectConnection> calls = [];
     private readonly TaskCompletionSource installing = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -34,27 +35,127 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
 
     public ArkeologyFlowTests()
     {
-        var local = new CatalogLocalProfiles();
         accounts = PlayerAccounts.Create(false, null, new CatalogLocalSessions(local));
-        main = new MainWindowViewModel(new JsonLocalProfileStore(root), accounts, Token, this)
+        main = CreateModel();
+        _ = main.Connection;
+    }
+
+    private MainWindowViewModel CreateModel(IServerStatusSource? status = null,
+        IAternosStartPrompt? prompt = null) =>
+        new(new JsonLocalProfileStore(root), accounts, Token, this)
         {
             LocalProfiles = local,
             Instances = new InstanceViewModel(new InstanceManager(new JsonInstanceStore(root)), Token),
             Installation = new InstallationViewModel(this, Token),
-            Catalog = new CatalogViewModel(this, Token)
+            Catalog = new CatalogViewModel(this, Token, statusSource: status),
+            AternosStartPrompt = prompt
         };
-        _ = main.Connection;
+
+    private async Task EnterAsync(MainWindowViewModel? model = null)
+    {
+        model ??= main;
+        await model.LoadAsync();
+        Assert.False(model.Connection.ConnectCommand.CanExecute(null));
+        Assert.False(model.ShowMicrosoft);
+        Assert.True(model.ShowCatalog);
+        model.Name = "Prueba";
+        await model.SaveAsync();
+        Assert.True(model.Connection.ConnectCommand.CanExecute(null));
     }
 
-    private async Task EnterAsync()
+    [Fact]
+    public async Task PlayRetriesWhenStatusDoesNotRespondThenLaunchesWhenOnline()
     {
-        await main.LoadAsync();
-        Assert.False(main.Connection.ConnectCommand.CanExecute(null));
-        Assert.False(main.ShowMicrosoft);
-        Assert.True(main.ShowCatalog);
-        main.Name = "Prueba";
-        await main.SaveAsync();
-        Assert.True(main.Connection.ConnectCommand.CanExecute(null));
+        server = server with { Host = "arkeology.aternos.me" };
+        var status = new PlayStatusSource { Availability = ServerAvailability.NoResponse };
+        var prompt = new StartPrompt(AternosStartResult.Cancelled);
+        var model = CreateModel(status, prompt);
+        await EnterAsync(model);
+
+        await model.Connection.ConnectAsync();
+        Assert.Equal("Reintentar", model.Connection.PlayLabel);
+        Assert.True(model.Connection.ShowPlayWithoutJoining);
+        Assert.Equal(0, prompt.Calls);
+        Assert.Equal(0, installs);
+
+        status.Availability = ServerAvailability.Online;
+        await model.Connection.ConnectAsync();
+        Assert.Equal(server, Assert.Single(calls).Server);
+        Assert.True(calls[0].JoinServer);
+        Assert.Equal(0, prompt.Calls);
+    }
+
+    [Fact]
+    public async Task CancellingAternosStillAllowsOpeningMinecraftMenuWithTheSelectedModpack()
+    {
+        server = server with { Host = "arkeology.aternos.me" };
+        var prompt = new StartPrompt(AternosStartResult.Cancelled);
+        var model = CreateModel(new PlayStatusSource { Availability = ServerAvailability.Offline }, prompt);
+        await EnterAsync(model);
+        Assert.True(model.Connection.ShowPlayWithoutJoining);
+
+        await model.Connection.ConnectAsync();
+        Assert.True(model.Connection.ShowPlayWithoutJoining);
+        Assert.Equal("Servidor desconectado.", model.Connection.Notice);
+
+        await model.Connection.ConnectAsync();
+        Assert.Equal("Encendido cancelado.", model.Connection.Notice);
+        Assert.True(model.Connection.ShowPlayWithoutJoining);
+        Assert.True(model.Connection.PlayWithoutJoiningCommand.CanExecute(null));
+
+        model.Connection.PlayWithoutJoiningCommand.Execute(null);
+        await model.Connection.Running;
+
+        var request = Assert.Single(calls);
+        Assert.False(request.JoinServer);
+        Assert.Equal(server, request.Server);
+        Assert.Equal(server.Id, request.Instance?.ServerId);
+        Assert.Equal(ConnectionRequirement.Ready, request.Requirement);
+        Assert.Equal(1, installs);
+        Assert.Equal(1, prompt.Calls);
+        Assert.False(model.Connection.IsGameRunning);
+        Assert.True(model.Connection.ShowPlayWithoutJoining);
+    }
+
+    [Theory]
+    [InlineData(AternosStartResult.Ready, 1)]
+    [InlineData(AternosStartResult.Cancelled, 0)]
+    [InlineData(AternosStartResult.TimedOut, 0)]
+    public async Task OfflineAternosOpensThePanelOnlyAfterConfirmation(AternosStartResult result, int expectedLaunches)
+    {
+        server = server with { Host = "arkeology.aternos.me" };
+        var status = new PlayStatusSource { Availability = ServerAvailability.Offline };
+        var prompt = new StartPrompt(result);
+        var model = CreateModel(status, prompt);
+        await EnterAsync(model);
+
+        await model.Connection.ConnectAsync();
+        Assert.Equal("Encender servidor", model.Connection.PlayLabel);
+        Assert.Equal(0, prompt.Calls);
+        Assert.Equal(0, installs);
+
+        await model.Connection.ConnectAsync();
+        Assert.Equal(1, prompt.Calls);
+        Assert.Equal(expectedLaunches, calls.Count);
+        Assert.Equal(expectedLaunches, installs);
+    }
+
+    private sealed class PlayStatusSource : IServerStatusSource
+    {
+        public ServerAvailability Availability { get; set; }
+        public Task<ServerStatus> QueryAsync(CatalogServer server, CancellationToken token) =>
+            Task.FromResult(new ServerStatus(Availability));
+    }
+
+    private sealed class StartPrompt(AternosStartResult result) : IAternosStartPrompt
+    {
+        public int Calls { get; private set; }
+        public Task<AternosStartResult> WaitAsync(CatalogServer server, Func<CancellationToken, Task<bool>> waitForOnline,
+            CancellationToken token)
+        {
+            Calls++;
+            return Task.FromResult(result);
+        }
     }
 
     [Fact]
@@ -126,6 +227,7 @@ public sealed class ArkeologyFlowTests : IVanillaInstaller, IDirectConnectionSer
         Assert.Equal(percent, main.Connection.ProgressPercent);
         Assert.Equal(percent is null, main.Connection.IsProgressIndeterminate);
         Assert.Null(main.Connection.Notice);
+        Assert.False(main.Connection.ShowPlayWithoutJoining);
         main.Connection.Cancel();
         await pending.WaitAsync(TimeSpan.FromSeconds(10), Token);
         Assert.Equal("Inicio cancelado.", main.Connection.Notice);

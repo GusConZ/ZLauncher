@@ -40,8 +40,12 @@
                 <Border Background="White" CornerRadius="8" Padding="14" Margin="0,0,0,10">
                     <StackPanel IsEnabled="{Binding CanEdit}">
                         <Label Content="_Servidor del catálogo" Target="{Binding ElementName=ServerList}" Padding="0" />
-                        <ComboBox x:Name="ServerList" ItemsSource="{Binding Servers}" SelectedItem="{Binding Target}"
-                                  DisplayMemberPath="Name" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Quitar servidor" Command="{Binding RemoveServer}"
+                                    Margin="8,3,0,8" />
+                            <ComboBox x:Name="ServerList" ItemsSource="{Binding Servers}" SelectedItem="{Binding Target}"
+                                      DisplayMemberPath="Name" />
+                        </DockPanel>
                         <StackPanel Visibility="{Binding IsNew, Converter={StaticResource Visible}}">
                             <Label Content="ID (minúsculas, números y guiones)" Target="{Binding ElementName=ServerId}" Padding="0" />
                             <TextBox x:Name="ServerId" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" />
@@ -63,7 +67,7 @@
                                     <TextBox x:Name="LoaderNumber" Text="{Binding LoaderVersion, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                             </UniformGrid>
-                            <Expander Header="Perfiles firmados de Minecraft 1.21.11 y 26.2" Margin="0,0,0,10">
+                            <Expander Header="Perfiles firmados de Minecraft 1.21.1, 1.21.11 y 26.2" Margin="0,0,0,10">
                                 <StackPanel Margin="0,8,0,0">
                                     <Label Content="URL del perfil de instalación" Target="{Binding ElementName=InstallUrl}" Padding="0" />
                                     <TextBox x:Name="InstallUrl" Text="{Binding InstallationProfile, UpdateSourceTrigger=PropertyChanged}" />
@@ -81,7 +85,7 @@
                     </StackPanel>
                 </Border>
                 <TextBox Text="{Binding Review, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
-                         MaxHeight="310" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Archivos de la vista previa" />
+                         MaxHeight="310" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Vista previa de publicación" />
             </StackPanel>
         </ScrollViewer>
         <StackPanel Grid.Row="2" Margin="0,12,0,0">

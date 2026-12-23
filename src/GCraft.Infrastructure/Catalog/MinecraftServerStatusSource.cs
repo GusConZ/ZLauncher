@@ -47,7 +47,14 @@ public sealed class MinecraftServerStatusSource : IServerStatusSource
     {
         using var handshake = new MemoryStream();
         handshake.WriteByte(0); // Handshake
-        WriteVarInt(handshake, uint.MaxValue); // La consulta de estado no negocia una versión de juego.
+        var protocol = server.MinecraftVersion switch
+        {
+            "1.21" or "1.21.1" => 767u,
+            "1.21.11" => 774u,
+            "26.2" => 776u,
+            _ => uint.MaxValue
+        };
+        WriteVarInt(handshake, protocol);
         var host = Encoding.UTF8.GetBytes(server.Host);
         WriteVarInt(handshake, (uint)host.Length);
         handshake.Write(host);
